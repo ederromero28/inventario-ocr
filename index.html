@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#143c6e" id="metaTema">
+<script>try{var t=localStorage.getItem("inv_tema");if(t==="noche")document.documentElement.setAttribute("data-tema","noche");}catch(e){}</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Inventario OCR</title>
+<style>
+  :root { --badge:68px; --azul:#143c6e; --azul2:#1f5aa6; --gris:#f2f4f7; --borde:#d5dae1; --ok:#1b8a4b; --warn:#b26a00;
+          --card:#fff; --texto:#1c2430; --muted:#5b6573; --campo:#fff; --sec-bg:#e6ecf5; --sec-fg:#143c6e; --pel-bg:#fbe9e7; --pel-fg:#b3261e;
+          --prev-bg:#eef1f5; --titulo:#143c6e; --head:#143c6e; }
+  html[data-tema="noche"] { --gris:#0e1319; --card:#1a2129; --texto:#e6ebf1; --muted:#9aa7b6; --borde:#2f3b48; --campo:#121820;
+          --sec-bg:#273341; --sec-fg:#d3e4f8; --pel-bg:#3d2220; --pel-fg:#ff9f96; --prev-bg:#121820; --titulo:#8fc0ff; --head:#0a1829;
+          --azul2:#2d6fc4; --warn:#f2b552; --ok:#2a9d5c; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Roboto,Arial,sans-serif; background:var(--gris); color:var(--texto); }
+  header { background:var(--head); color:#fff; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:8px; position:sticky; top:0; z-index:5; }
+  header h1 { font-size:18px; margin:0; }
+  #estado { font-size:12px; padding:4px 10px; border-radius:99px; background:#ffffff26; white-space:nowrap; }
+  #estado.ok { background:var(--ok); } #estado.warn { background:var(--warn); }
+  main { max-width:640px; margin:0 auto; padding:14px; padding-bottom:calc(14px + var(--badge)); display:grid; gap:14px; }
+  section { background:var(--card); border:1px solid var(--borde); border-radius:14px; padding:14px; }
+  h2 { font-size:15px; margin:0 0 10px; color:var(--titulo); }
+  button, .btn { font:inherit; border:0; border-radius:12px; padding:12px 14px; background:var(--azul2); color:#fff; font-weight:600; cursor:pointer; text-align:center; display:inline-block; }
+  button.sec, .btn.sec { background:var(--sec-bg); color:var(--sec-fg); }
+  button.peligro { background:var(--pel-bg); color:var(--pel-fg); }
+  button:disabled { opacity:.5; }
+  .grande { width:100%; font-size:18px; padding:18px; }
+  .fila { display:flex; gap:8px; flex-wrap:wrap; } .fila > * { flex:1 1 140px; }
+  label.chk { display:flex; align-items:center; gap:8px; font-size:14px; margin:6px 0; }
+  input[type=text], textarea { width:100%; font:inherit; font-size:15px; padding:10px; border:1px solid var(--borde); border-radius:10px; background:var(--campo); color:var(--texto); }
+  textarea { resize:vertical; }
+  .campo { margin-bottom:10px; } .campo > span { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  #prev { width:100%; max-height:55vh; object-fit:contain; background:var(--prev-bg); border-radius:10px; display:none; margin-bottom:4px; cursor:zoom-in; }
+  #prevHint { display:none; font-size:12px; color:var(--muted); margin-bottom:10px; }
+  #visor { position:fixed; inset:0; background:#000e; z-index:30; display:flex; flex-direction:column; }
+  #visor[hidden] { display:none; }
+  #visorScroll { flex:1; overflow:auto; -webkit-overflow-scrolling:touch; display:flex; }
+  #visorImg { margin:auto; display:block; flex:none; }
+  #visorImg.ajustada { max-width:100%; max-height:100%; object-fit:contain; }
+  #visorImg.original { max-width:none; max-height:none; width:auto; height:auto; margin:0; }
+  #visorImg.zoom { max-width:none; max-height:none; }
+  #visorScroll.mover { cursor:grab; touch-action:none; }
+  #visorScroll.arrastrando { cursor:grabbing; }
+  #visorControles { display:flex; align-items:center; justify-content:center; gap:8px; padding:8px 10px; background:#101820; }
+  #visorControles button { min-width:54px; padding:10px 14px; }
+  #visorMover { min-width:130px !important; }
+  #visorMover.activo { background:#1f5aa6; color:#fff; }
+  #visorZoomNivel { min-width:54px; color:#fff; font-size:13px; text-align:center; }
+  #visorBar { display:flex; gap:10px; padding:12px; padding-bottom:calc(12px + var(--badge) + env(safe-area-inset-bottom)); background:#000; }
+  #visorBar button { flex:1; }
+  #ver { font-size:11px; opacity:.75; margin-left:6px; font-weight:400; }
+  progress { width:100%; height:10px; display:none; }
+  #msg { font-size:13px; color:var(--muted); min-height:18px; margin:6px 0; }
+  #msg.err { color:var(--pel-fg); } #msg.aviso { color:var(--warn); }
+  #camOverlay { position:fixed; inset:0; background:#000; z-index:20; display:flex; flex-direction:column; }
+  #camOverlay[hidden] { display:none; }
+  #camVideo { flex:1; width:100%; min-height:0; object-fit:contain; background:#000; }
+  #camBar { display:flex; gap:10px; padding:14px; padding-bottom:calc(14px + var(--badge) + env(safe-area-inset-bottom)); background:#000; }
+  #camBar button { flex:1; font-size:18px; padding:16px; }
+
+  #editor { position:fixed; inset:0; background:#101820; z-index:25; display:flex; flex-direction:column; color:#fff; touch-action:manipulation; }
+  #editor[hidden] { display:none; }
+  #edTop { display:flex; gap:8px; padding:10px; padding-top:calc(10px + env(safe-area-inset-top)); background:#000; overflow-x:auto; }
+  #edTop .chip { flex:none; min-width:52px; background:#2a3542; color:#fff; border:3px solid transparent; font-size:15px; padding:10px 14px; }
+  #edTop .chip.mas { background:#1f5aa6; }
+  #edTop .chip.act { border-color:#e53935; background:#4a1f1d; }
+  #edHint { font-size:12px; color:#c8d0da; padding:6px 10px; background:#000; text-align:center; }
+  #edScroll { flex:1; overflow:auto; display:flex; background:#1b242e; min-height:0; -webkit-overflow-scrolling:touch; }
+  #edWrap { position:relative; margin:auto; flex:none; user-select:none; -webkit-user-select:none; }
+  #edImg { display:block; width:100%; height:100%; pointer-events:none; -webkit-user-drag:none; }
+  .caja { position:absolute; border:2px solid #e53935; background:rgba(229,57,53,.13); box-sizing:border-box; pointer-events:none; }
+  .caja.act { border-width:4px; background:rgba(229,57,53,.18); box-shadow:0 0 0 1px #fff8; }
+  .caja b { position:absolute; left:0; top:0; background:#e53935; color:#fff; font-size:11px; padding:1px 5px; white-space:nowrap; }
+  .caja i { position:absolute; width:22px; height:22px; background:#fff; border:3px solid #e53935; border-radius:50%; display:none; }
+  .caja.act i { display:block; }
+  .caja i.tl { left:-12px; top:-12px; } .caja i.tr { right:-12px; top:-12px; }
+  .caja i.bl { left:-12px; bottom:-12px; } .caja i.br { right:-12px; bottom:-12px; }
+  #edBar, #edBar2 { display:flex; gap:8px; padding:8px 10px; background:#000; }
+  #edBar2 { padding-bottom:calc(10px + var(--badge) + env(safe-area-inset-bottom)); }
+  #edBar button, #edBar2 button { flex:1; padding:12px 4px; font-size:14px; }
+  #edBar { gap:6px; }
+  #edBar button.sec, #edBar2 button.sec { background:#2a3542; color:#fff; }
+  #edLeer { flex:2 !important; background:#1b8a4b; font-size:16px !important; }
+  .campoTxt { width:100%; }
+  .cropImg { display:none; max-width:100%; max-height:90px; border:1px solid var(--borde); border-radius:8px; margin-bottom:6px; background:#fff; }
+  small { color:var(--muted); }
+  #cuenta { font-size:13px; color:var(--muted); margin-top:6px; }
+  details summary { cursor:pointer; font-weight:600; color:var(--titulo); }
+  textarea::placeholder, input::placeholder { color:var(--muted); }
+  #tema { background:#ffffff26; color:#fff; padding:6px 10px; border-radius:99px; font-size:16px; line-height:1; }
+  .hder { display:flex; align-items:center; gap:8px; }
+  ol { padding-left:20px; margin:8px 0 0; font-size:14px; line-height:1.5; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Inventario OCR<span id="ver">v13</span></h1>
+  <div class="hder"><button id="tema" title="Modo noche / día">🌙</button><span id="estado">Revisando…</span></div>
+</header>
+
+<div id="editor" hidden>
+  <div id="edTop"></div>
+  <div id="edHint"></div>
+  <div id="edScroll">
+    <div id="edWrap">
+      <img id="edImg" alt="Foto">
+    </div>
+  </div>
+  <div id="edBar">
+    <button class="sec" id="edModo">✋ Mover</button>
+    <button class="sec" id="edMenos">➖</button>
+    <button class="sec" id="edMas">➕</button>
+    <button class="sec" id="edGirar">↻ Girar</button>
+    <button class="sec" id="edQuitar">🗑 Quitar</button>
+  </div>
+  <div id="edBar2">
+    <button class="sec" id="edCancelar">Cancelar</button>
+    <button class="sec" id="edAuto">🤖 Auto</button>
+    <button id="edLeer">✅ Leer lo marcado</button>
+  </div>
+</div>
+
+<div id="visor" hidden>
+  <div id="visorScroll"><img id="visorImg" class="ajustada" alt="Foto original"></div>
+  <div id="visorControles">
+    <button class="sec" id="visorMover" type="button" aria-pressed="false">✋ Mover</button>
+    <button class="sec" id="visorMenos" type="button" aria-label="Alejar">➖</button>
+    <span id="visorZoomNivel" aria-live="polite">100%</span>
+    <button class="sec" id="visorMas" type="button" aria-label="Acercar">➕</button>
+  </div>
+  <div id="visorBar">
+    <button class="sec" id="visorModo">🔍 Tamaño original</button>
+    <button id="visorCerrar">Cerrar</button>
+  </div>
+</div>
+
+<div id="camOverlay" hidden>
+  <video id="camVideo" playsinline autoplay muted></video>
+  <div id="camBar">
+    <button class="sec" id="camCancelar">Cancelar</button>
+    <button id="camCapturar">📸 Capturar</button>
+  </div>
+</div>
+
+<main>
+  <section>
+    <button class="grande" id="abrirCam">📷 Tomar foto</button>
+    <input id="cam" type="file" accept="image/*" capture="environment" hidden>
+    <div class="fila" style="margin-top:10px">
+      <label class="btn sec" for="gal">🖼️ Elegir de la galería</label>
+      <input id="gal" type="file" accept="image/*" hidden>
+    </div>
+    <label class="chk"><input type="checkbox" id="optMay" checked> Convertir a MAYÚSCULAS</label>
+    <label class="chk"><input type="checkbox" id="optTil"> Quitar tildes (Á→A)</label>
+    <label class="chk"><input type="checkbox" id="optBadge" checked> Dejar espacio abajo para el cartel «Powered by Netlify»</label>
+    <label class="chk"><input type="checkbox" id="optEti"> Quitar la etiqueta del inicio («Nombre:», «Descripción:»)</label>
+    <small>Después de la foto, dibujas recuadros rojos sobre lo que quieras extraer: el 1.º será el campo 1, el 2.º el campo 2, y así.</small>
+  </section>
+
+  <section id="resultado" hidden>
+    <h2>Texto leído (puedes corregirlo)</h2>
+    <img id="prev" alt="Vista previa">
+    <div id="prevHint">🔍 Toca la imagen para verla en su tamaño original</div>
+    <progress id="prog" max="1" value="0"></progress>
+    <div id="msg"></div>
+    <div id="campos"></div>
+    <details style="margin-bottom:10px"><summary style="font-size:13px">Ver todo el texto que leyó</summary>
+      <textarea id="crudo" rows="6" readonly style="margin-top:6px;font-size:12px"></textarea></details>
+    <div class="fila">
+      <button id="guardar" disabled>➕ Guardar en la lista</button>
+      <button class="sec" id="remarcar">✏️ Volver a marcar</button>
+      <button class="sec" id="descartar">Descartar</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Archivo de texto acumulado</h2>
+    <textarea id="lista" rows="10" placeholder="Aquí se irán guardando los registros…"></textarea>
+    <div id="cuenta"></div>
+    <div class="fila" style="margin-top:10px">
+      <button id="copiar">📋 Copiar todo</button>
+      <button id="bajar">⬇️ Descargar .txt</button>
+      <button class="sec" id="compartir">📤 Compartir</button>
+      <button class="peligro" id="vaciar">🗑️ Vaciar</button>
+    </div>
+  </section>
+
+  <section>
+    <details id="setup">
+      <summary>Usar sin internet (hacer una sola vez)</summary>
+      <ol>
+        <li>Con internet (WiFi o datos), abre esta página en Chrome y pulsa <b>Preparar sin internet</b>. Tarda un poco: descarga el motor de lectura (~15 MB).</li>
+        <li>Cuando diga «Listo», en el menú ⋮ de Chrome elige <b>Instalar app</b> / <b>Añadir a pantalla de inicio</b>.</li>
+        <li>Desde ese momento abre «Inventario» desde el icono: funciona sin internet.</li>
+      </ol>
+      <div class="fila" style="margin-top:10px"><button id="preparar" class="sec">Preparar sin internet</button><button id="actualizar" class="sec">🔄 Buscar actualización</button></div>
+      <div id="msgPrep" style="font-size:13px;margin-top:8px;color:var(--muted)"></div>
+    </details>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="parser.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const LS = { lista: 'inv_lista', listo: 'inv_listo' };
+  const safe = { get(k){ try { return localStorage.getItem(k); } catch(_) { return null; } },
+                 set(k,v){ try { localStorage.setItem(k,v); } catch(_) {} } };
+
+
+  // ---------- Modo noche ----------
+  function pintarTema() {
+    const noche = document.documentElement.getAttribute('data-tema') === 'noche';
+    $('tema').textContent = noche ? '☀️' : '🌙';
+    $('tema').title = noche ? 'Cambiar a modo día' : 'Cambiar a modo noche';
+    $('metaTema').setAttribute('content', noche ? '#0a1829' : '#143c6e');
+  }
+  $('tema').addEventListener('click', () => {
+    const noche = document.documentElement.getAttribute('data-tema') !== 'noche';
+    if (noche) document.documentElement.setAttribute('data-tema', 'noche'); else document.documentElement.removeAttribute('data-tema');
+    safe.set('inv_tema', noche ? 'noche' : 'dia'); pintarTema();
+  });
+  pintarTema();
+
+  // ---------- Espacio para el cartel de Netlify ----------
+  function aplicarBadge() { document.documentElement.style.setProperty('--badge', $('optBadge').checked ? '68px' : '0px'); }
+  $('optBadge').checked = safe.get('inv_badge') !== '0';
+  aplicarBadge();
+  $('optBadge').addEventListener('change', () => { safe.set('inv_badge', $('optBadge').checked ? '1' : '0'); aplicarBadge(); if (!$('editor').hidden) ajustarEditor(true); });
+
+  // ---------- Service worker + estado ----------
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  function pintarEstado() {
+    const e = $('estado');
+    if (safe.get(LS.listo) === '1') { e.textContent = 'Listo sin internet'; e.className = 'ok'; }
+    else { e.textContent = 'Falta preparar'; e.className = 'warn'; }
+  }
+  pintarEstado();
+
+  // ---------- OCR ----------
+  let workerP = null, progresoCb = null;
+  function getWorker(onProgress) {
+    progresoCb = onProgress || progresoCb;
+    if (!window.Tesseract) throw new Error('El motor de lectura no está cargado. Abre la página una vez con internet.');
+    if (!workerP) {
+      workerP = Tesseract.createWorker('spa', 1, {
+        logger: m => { if (progresoCb && m.progress != null) progresoCb(m); }
+      }).then(async w => {
+        // modo "página automática" (3): detecta bien tablas y columnas
+        await w.setParameters({ tessedit_pageseg_mode: '3', preserve_interword_spaces: '1' });
+        return w;
+      }).catch(err => { workerP = null; throw err; });
+    }
+    return workerP;
+  }
+
+  // gris + estirar contraste (percentiles 1% y 99%)
+  function mejorar(cv) {
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    const im = ctx.getImageData(0, 0, cv.width, cv.height), d = im.data;
+    const hist = new Uint32Array(256);
+    for (let i = 0; i < d.length; i += 4) { const g = (d[i]*0.299 + d[i+1]*0.587 + d[i+2]*0.114) | 0; d[i] = d[i+1] = d[i+2] = g; hist[g]++; }
+    const tot = cv.width * cv.height; let acc = 0, lo = 0, hi = 255;
+    for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc > tot * 0.01) { lo = i; break; } }
+    acc = 0; for (let i = 255; i >= 0; i--) { acc += hist[i]; if (acc > tot * 0.01) { hi = i; break; } }
+    const rng = Math.max(1, hi - lo);
+    for (let i = 0; i < d.length; i += 4) { const v = Math.max(0, Math.min(255, ((d[i] - lo) * 255 / rng) | 0)); d[i] = d[i+1] = d[i+2] = v; }
+    ctx.putImageData(im, 0, 0);
+  }
+
+  async function aCanvas(file) {
+    let bmp;
+    try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch (_) {
+      bmp = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); });
+    }
+    const w0 = bmp.width, h0 = bmp.height;
+    let k = 1; const lado = Math.max(w0, h0);
+    if (lado > 2600) k = 2600 / lado; else if (w0 < 1500) k = 1500 / w0;
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(w0 * k); cv.height = Math.round(h0 * k);
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+    mejorar(cv);
+    return cv;
+  }
+
+  function rotar(cv, grados) {
+    const a = grados * Math.PI / 180, s = Math.abs(Math.sin(a)), c = Math.abs(Math.cos(a));
+    const w = Math.ceil(cv.width * c + cv.height * s), hh = Math.ceil(cv.width * s + cv.height * c);
+    const out = document.createElement('canvas'); out.width = w; out.height = hh;
+    const x = out.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, hh);
+    x.imageSmoothingQuality = 'high'; x.translate(w / 2, hh / 2); x.rotate(a); x.drawImage(cv, -cv.width / 2, -cv.height / 2);
+    return out;
+  }
+
+  function formatear(txt, esRazon) {
+    let t = (txt || '').replace(/\s+/g, ' ').trim();
+    if ($('optMay').checked) t = t.toLocaleUpperCase('es');
+    if ($('optTil').checked) t = t.replace(/[ÁÀÄ]/g,'A').replace(/[ÉÈË]/g,'E').replace(/[ÍÌÏ]/g,'I').replace(/[ÓÒÖ]/g,'O').replace(/[ÚÙÜ]/g,'U')
+                                   .replace(/[áàä]/g,'a').replace(/[éèë]/g,'e').replace(/[íìï]/g,'i').replace(/[óòö]/g,'o').replace(/[úùü]/g,'u');
+    t = t.replace(/\bN[*]\s?(?=\d)/g, 'N° ');   // el lector suele leer N° como N*
+    if (esRazon) t = t.replace(/((?:\b[A-Za-z]\.){1,3}[A-Za-z])$/, '$1.');   // S.A -> S.A.
+    return t;
+  }
+
+  function msg(t, cls) { const m = $('msg'); m.textContent = t || ''; m.className = cls || ''; }
+
+  let urlFoto = '';
+  async function procesar(file) {   // lectura 100 % automática (sin marcar)
+    if (!file) return;
+    $('resultado').hidden = false; $('guardar').disabled = true;
+    $('campos').innerHTML = ''; $('crudo').value = '';
+    const pv = $('prev'); pv.src = urlFoto = URL.createObjectURL(file); pv.style.display = 'block'; $('prevHint').style.display = 'block';
+    const pr = $('prog'); pr.style.display = 'block'; pr.value = 0;
+    $('resultado').scrollIntoView({ behavior: 'smooth' });
+    try {
+      msg('Preparando la imagen…');
+      const cv = await aCanvas(file);
+      msg('Cargando el motor de lectura…');
+      let etiqueta = 'Leyendo…';
+      const w = await getWorker(m => { msg(etiqueta + ' ' + Math.round(m.progress * 100) + '%'); pr.value = m.progress; });
+      // 1.º intento con la foto tal cual; si no queda bien, prueba otro modo de lectura y luego enderezando un poco la foto
+      const intentos = [
+        { psm: '3', ang: 0 },      // página automática
+        { psm: '6', ang: 0 },      // bloque de texto
+        { psm: '3', ang: 3.5 },
+        { psm: '3', ang: -3.5 }
+      ];
+      let mejor = null, psmActual = '3';
+      for (let i = 0; i < intentos.length; i++) {
+        const it = intentos[i];
+        etiqueta = i ? 'Reintentando (' + i + '/' + (intentos.length - 1) + ')…' : 'Leyendo…';
+        msg(etiqueta);
+        if (it.psm !== psmActual) { await w.setParameters({ tessedit_pageseg_mode: it.psm }); psmActual = it.psm; }
+        const img = it.ang ? rotar(cv, it.ang) : cv;
+        const { data } = await w.recognize(img, {}, { blocks: true, text: true });
+        const r = Parser.extract(data);
+        const p = (r.razon ? 1 : 0) + (r.descripcion ? 2 : 0) - (r.adivinada ? 1.5 : 0);
+        if (!mejor || p > mejor.p) mejor = { p, r, data };
+        if (r.razon && r.descripcion && !r.adivinada) break;
+      }
+      if (psmActual !== '3') await w.setParameters({ tessedit_pageseg_mode: '3' });
+      const r = mejor.r;
+      $('crudo').value = mejor.data.text || '';
+      mostrarCampos([formatear(r.razon, true), formatear(r.descripcion, false)], null, ['Nombre / Razón Social', 'Descripción']);
+      if (r.aviso.length) msg(r.aviso.join('. ') + '. Revisa o escribe a mano.', 'aviso');
+      else msg('Listo. Revisa el texto y guarda.');
+      $('guardar').disabled = false;
+    } catch (err) {
+      msg('Error: ' + (err && err.message ? err.message : err), 'err');
+      $('guardar').disabled = false;
+    } finally { pr.style.display = 'none'; }
+  }
+
+  // ---------- Cámara integrada ----------
+  let stream = null;
+  function cerrarCam() {
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    $('camVideo').srcObject = null; $('camOverlay').hidden = true;
+  }
+  $('abrirCam').addEventListener('click', async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('cam').click(); return; }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } }
+      });
+      const v = $('camVideo'); v.srcObject = stream; $('camOverlay').hidden = false;
+      await v.play().catch(() => {});
+      // enfoque continuo si el teléfono lo permite
+      const tr = stream.getVideoTracks()[0];
+      try { await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (_) {}
+    } catch (err) {
+      cerrarCam();
+      alert('No pude abrir la cámara (' + (err && err.name ? err.name : 'error') + '). Revisa el permiso de cámara de Chrome para esta página. Abriré el selector de fotos como alternativa.');
+      $('cam').click();
+    }
+  });
+  $('camCancelar').addEventListener('click', cerrarCam);
+  $('camCapturar').addEventListener('click', () => {
+    const v = $('camVideo'); if (!v.videoWidth) return;
+    const cv = document.createElement('canvas'); cv.width = v.videoWidth; cv.height = v.videoHeight;
+    cv.getContext('2d').drawImage(v, 0, 0);
+    cv.toBlob(b => {
+      cerrarCam();
+      if (b) nuevaFoto(new File([b], 'foto.jpg', { type: 'image/jpeg' }));
+    }, 'image/jpeg', 0.95);
+  });
+
+  // ---------- Campos de resultado (uno por recuadro) ----------
+  function mostrarCampos(textos, crops, etiquetas) {
+    const cont = $('campos'); cont.innerHTML = '';
+    textos.forEach((t, i) => {
+      const d = document.createElement('div'); d.className = 'campo';
+      const sp = document.createElement('span'); sp.textContent = (etiquetas && etiquetas[i]) || ('Recuadro ' + (i + 1)); d.appendChild(sp);
+      if (crops && crops[i]) { const im = document.createElement('img'); im.className = 'cropImg'; im.style.display = 'block'; im.src = crops[i]; d.appendChild(im); }
+      const ta = document.createElement('textarea'); ta.className = 'campoTxt';
+      ta.rows = Math.min(8, Math.max(2, Math.ceil(t.length / 30))); ta.value = t; d.appendChild(ta);
+      cont.appendChild(d);
+    });
+  }
+
+  // ---------- Editor: marcar con recuadros rojos (los que quieras) ----------
+  const MAXC = 12, wrap = $('edWrap');
+  const CAJAS_DEF = () => [{ x: .05, y: .2, w: .9, h: .05 }, { x: .05, y: .5, w: .9, h: .12 }];
+  let fotoFile = null, fotoBmp = null, cajas = cargarCajas(), activa = 0, zoom = 1, modoMarcar = true, aspecto = 1, drag = null;
+  function cargarCajas() {
+    try { const a = JSON.parse(safe.get('inv_cajas2')); if (Array.isArray(a)) { const v = a.filter(c => c && c.w > 0 && c.h > 0).slice(0, MAXC); if (v.length) return v; } } catch (_) {}
+    try { const o = JSON.parse(safe.get('inv_cajas')); if (o && o.razon && o.desc) return [o.razon, o.desc]; } catch (_) {}
+    return CAJAS_DEF();
+  }
+  const vacia = c => !(c.w > 0 && c.h > 0);
+  const dimsFoto = () => ({ W: fotoBmp.width || fotoBmp.naturalWidth, H: fotoBmp.height || fotoBmp.naturalHeight });
+
+  async function nuevaFoto(file) {
+    if (!file) return;
+    fotoFile = file; urlFoto = URL.createObjectURL(file);
+    try { fotoBmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch (_) { fotoBmp = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = urlFoto; }); }
+    abrirEditor();
+  }
+
+  function ajustarEditor(centro) {
+    const sc = $('edScroll');
+    const cw = sc.clientWidth || 360, ch = sc.clientHeight || 500;
+    const fit = Math.min(cw, ch * aspecto);
+    const w = fit * zoom;
+    const cx = centro ? (sc.scrollLeft + cw / 2) / (wrap.offsetWidth || 1) : 0.5;
+    const cy = centro ? (sc.scrollTop + ch / 2) / (wrap.offsetHeight || 1) : 0.5;
+    wrap.style.width = w + 'px'; wrap.style.height = (w / aspecto) + 'px';
+    if (centro) { sc.scrollLeft = cx * w - cw / 2; sc.scrollTop = cy * (w / aspecto) - ch / 2; }
+    wrap.style.touchAction = modoMarcar ? 'none' : 'auto';
+  }
+  function actualizarHint() {
+    const c = cajas[activa];
+    $('edHint').textContent = !modoMarcar ? 'Modo mover: desplaza la foto con el dedo. Pulsa «✏️ Marcar» para volver a dibujar.'
+      : vacia(c) ? 'Dibuja el recuadro ' + (activa + 1) + ': arrastra el dedo sobre lo que quieres leer.'
+      : 'Recuadro ' + (activa + 1) + ': arrastra sobre la foto para dibujarlo de nuevo, o usa los círculos para ajustarlo.';
+  }
+  function dibujarCajas() {
+    cajas.forEach((c, i) => {
+      const el = $('caja' + i); if (!el) return;
+      el.style.display = vacia(c) ? 'none' : 'block';
+      el.style.left = (c.x * 100) + '%'; el.style.top = (c.y * 100) + '%';
+      el.style.width = (c.w * 100) + '%'; el.style.height = (c.h * 100) + '%';
+      el.classList.toggle('act', i === activa);
+    });
+    [...$('edTop').querySelectorAll('.chip:not(.mas)')].forEach((b, i) => b.classList.toggle('act', i === activa));
+    actualizarHint();
+  }
+  function reconstruirCajas() {
+    wrap.querySelectorAll('.caja').forEach(n => n.remove());
+    cajas.forEach((c, i) => {
+      const d = document.createElement('div'); d.className = 'caja'; d.id = 'caja' + i;
+      d.innerHTML = '<b>' + (i + 1) + '</b><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>';
+      wrap.appendChild(d);
+    });
+    const top = $('edTop'); top.innerHTML = '';
+    cajas.forEach((c, i) => {
+      const b = document.createElement('button'); b.className = 'chip'; b.textContent = String(i + 1);
+      b.addEventListener('click', () => { activa = i; dibujarCajas(); });
+      top.appendChild(b);
+    });
+    if (cajas.length < MAXC) {
+      const m = document.createElement('button'); m.className = 'chip mas'; m.textContent = '＋ Recuadro';
+      m.addEventListener('click', () => { cajas.push({ x: 0, y: 0, w: 0, h: 0 }); activa = cajas.length - 1; reconstruirCajas(); });
+      top.appendChild(m);
+    }
+    dibujarCajas();
+  }
+  function abrirEditor() {
+    const im = $('edImg'); zoom = 1; modoMarcar = true; activa = Math.min(activa, cajas.length - 1) || 0;
+    $('edModo').textContent = '✋ Mover';
+    im.onload = () => { aspecto = (im.naturalWidth || 1) / (im.naturalHeight || 1); ajustarEditor(false); };
+    im.src = urlFoto;
+    $('editor').hidden = false;
+    aspecto = dimsFoto().W / dimsFoto().H;
+    ajustarEditor(false); reconstruirCajas();
+  }
+  window.addEventListener('resize', () => { if (!$('editor').hidden) ajustarEditor(true); });
+
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  function punto(e) { const r = wrap.getBoundingClientRect(); return { x: clamp01((e.clientX - r.left) / r.width), y: clamp01((e.clientY - r.top) / r.height), r }; }
+  wrap.addEventListener('pointerdown', e => {
+    if (!modoMarcar) return;
+    e.preventDefault(); try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
+    const p = punto(e), b = cajas[activa];
+    // ¿tocó uno de los círculos de las esquinas (a menos de 24 px)? -> ajustar. Si no -> dibujar un recuadro nuevo
+    let modo = 'nuevo', anc = null, mejor = 24;
+    if (!vacia(b)) {
+      const esq = [[b.x, b.y, 'tl'], [b.x + b.w, b.y, 'tr'], [b.x, b.y + b.h, 'bl'], [b.x + b.w, b.y + b.h, 'br']];
+      for (const [cx, cy, n] of esq) {
+        const d = Math.hypot((p.x - cx) * p.r.width, (p.y - cy) * p.r.height);
+        if (d < mejor) { mejor = d; modo = 'esq'; anc = n; }
+      }
+    }
+    drag = { modo, anc, p0: p, b0: { ...b } };
+    if (modo === 'nuevo') cajas[activa] = { x: p.x, y: p.y, w: 0, h: 0 };
+    dibujarCajas();
+  });
+  wrap.addEventListener('pointermove', e => {
+    if (!drag) return; e.preventDefault();
+    const p = punto(e), b0 = drag.b0, k = activa;
+    if (drag.modo === 'nuevo') {
+      cajas[k] = { x: Math.min(drag.p0.x, p.x), y: Math.min(drag.p0.y, p.y), w: Math.abs(p.x - drag.p0.x), h: Math.abs(p.y - drag.p0.y) };
+    } else {
+      const fx = drag.anc.includes('l') ? b0.x + b0.w : b0.x, fy = drag.anc.includes('t') ? b0.y + b0.h : b0.y;   // esquina opuesta fija
+      cajas[k] = { x: Math.min(fx, p.x), y: Math.min(fy, p.y), w: Math.abs(p.x - fx), h: Math.abs(p.y - fy) };
+    }
+    dibujarCajas();
+  });
+  const finDrag = () => {
+    if (!drag) return;
+    const c = cajas[activa];
+    if (c.w < 0.01 || c.h < 0.008) cajas[activa] = drag.b0;   // toque sin arrastrar: conservar el recuadro anterior
+    drag = null; dibujarCajas();
+  };
+  wrap.addEventListener('pointerup', finDrag); wrap.addEventListener('pointercancel', finDrag);
+
+  $('edModo').addEventListener('click', () => {
+    modoMarcar = !modoMarcar;
+    $('edModo').textContent = modoMarcar ? '✋ Mover' : '✏️ Marcar';
+    ajustarEditor(true); actualizarHint();
+  });
+  const ZOOMS = [1, 1.5, 2, 3, 4];
+  $('edMas').addEventListener('click', () => { zoom = ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)] || 1; ajustarEditor(true); });
+  $('edMenos').addEventListener('click', () => { zoom = ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)] || 1; ajustarEditor(true); });
+  $('edQuitar').addEventListener('click', () => {
+    cajas.splice(activa, 1);
+    if (!cajas.length) cajas.push({ x: 0, y: 0, w: 0, h: 0 });
+    activa = Math.min(activa, cajas.length - 1); reconstruirCajas();
+  });
+  $('edCancelar').addEventListener('click', () => { $('editor').hidden = true; });
+  $('edAuto').addEventListener('click', () => { $('editor').hidden = true; procesar(fotoFile); });
+  $('edLeer').addEventListener('click', () => leerCajas());
+  $('remarcar').addEventListener('click', () => { if (fotoBmp) abrirEditor(); });
+
+  // Deja el recorte en blanco y negro limpio: quita grano del papel, fondos grises y líneas de tabla.
+  function binarizar(cv, c) {
+    const w = cv.width, h = cv.height, ctx = cv.getContext('2d', { willReadFrequently: true });
+    const im = ctx.getImageData(0, 0, w, h), d = im.data, n = w * h;
+    const g = new Float32Array(n);
+    for (let i = 0, p = 0; i < n; i++, p += 4) g[i] = d[p] * 0.299 + d[p + 1] * 0.587 + d[p + 2] * 0.114;
+    // media local con imagen integral
+    const W1 = w + 1, S = new Float64Array(W1 * (h + 1));
+    for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { row += g[y * w + x]; S[(y + 1) * W1 + x + 1] = S[y * W1 + x + 1] + row; } }
+    const win = (Math.max(15, Math.min(Math.round(h * 0.5), 60)) | 1), r = win >> 1;
+    const dark = new Uint8Array(n);
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - r), y1 = Math.min(h - 1, y + r);
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - r), x1 = Math.min(w - 1, x + r);
+        const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+        const sum = S[(y1 + 1) * W1 + x1 + 1] - S[y0 * W1 + x1 + 1] - S[(y1 + 1) * W1 + x0] + S[y0 * W1 + x0];
+        dark[y * w + x] = g[y * w + x] < (sum / area) * (1 - c) ? 1 : 0;
+      }
+    }
+    // componentes conectados: quitar motas y líneas largas y finas (bordes de la tabla)
+    const lab = new Int32Array(n), stack = new Int32Array(n), borrar = [0];
+    let nl = 0;
+    for (let s = 0; s < n; s++) {
+      if (!dark[s] || lab[s]) continue;
+      nl++; let sp = 0, cnt = 0, minx = w, maxx = 0, miny = h, maxy = 0;
+      stack[sp++] = s; lab[s] = nl;
+      while (sp) {
+        const p = stack[--sp], x = p % w, y = (p / w) | 0; cnt++;
+        if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const q = ny * w + nx; if (dark[q] && !lab[q]) { lab[q] = nl; stack[sp++] = q; }
+        }
+      }
+      const bw = maxx - minx + 1, bh = maxy - miny + 1, dens = cnt / (bw * bh);
+      const fina = dens < 0.3 && (bw > 0.5 * w || bh > 0.6 * h) && Math.min(bw, bh) < 0.25 * Math.max(bw, bh);
+      borrar[nl] = (cnt < 12 || fina) ? 1 : 0;
+    }
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const v = dark[i] && !borrar[lab[i]] ? 0 : 255;
+      d[p] = d[p + 1] = d[p + 2] = v; d[p + 3] = 255;
+    }
+    ctx.putImageData(im, 0, 0);
+  }
+
+  // gira la foto 90° a la derecha (para documentos fotografiados de lado); los recuadros giran con ella
+  async function girarFoto() {
+    if (!fotoBmp) return;
+    const { W, H } = dimsFoto();
+    const cv = document.createElement('canvas'); cv.width = H; cv.height = W;
+    const x = cv.getContext('2d'); x.translate(H, 0); x.rotate(Math.PI / 2); x.drawImage(fotoBmp, 0, 0);
+    fotoBmp = cv;
+    cajas = cajas.map(c => (vacia(c) ? c : { x: 1 - c.y - c.h, y: c.x, w: c.h, h: c.w }));
+    await new Promise(ok => cv.toBlob(b => { urlFoto = URL.createObjectURL(b); fotoFile = new File([b], 'foto.jpg', { type: 'image/jpeg' }); ok(); }, 'image/jpeg', 0.92));
+    aspecto = cv.width / cv.height;
+    $('edImg').src = urlFoto;
+    ajustarEditor(false); dibujarCajas();
+  }
+  $('edGirar').addEventListener('click', girarFoto);
+
+  // recorta la zona marcada de la foto ORIGINAL (máxima calidad) y la prepara para leer
+  function recortar(c) {
+    const { W, H } = dimsFoto();
+    const sx = Math.max(0, Math.floor(c.x * W)), sy = Math.max(0, Math.floor(c.y * H));
+    const sw = Math.max(8, Math.min(W - sx, Math.ceil(c.w * W))), sh = Math.max(8, Math.min(H - sy, Math.ceil(c.h * H)));
+    let k = 1; if (sw < 1400) k = Math.min(3, 1400 / sw); if (sw * k > 2800) k = 2800 / sw;
+    const cw = Math.round(sw * k), ch = Math.round(sh * k);
+    const c0 = document.createElement('canvas'); c0.width = cw; c0.height = ch;
+    const x0 = c0.getContext('2d', { willReadFrequently: true });
+    x0.imageSmoothingQuality = 'high';
+    x0.drawImage(fotoBmp, sx, sy, sw, sh, 0, 0, cw, ch);
+    binarizar(c0, 0.15);
+    const pad = 24, cv = document.createElement('canvas');
+    cv.width = cw + pad * 2; cv.height = ch + pad * 2;
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(c0, pad, pad);
+    return cv;
+  }
+  const limpiarTexto = t => (t || '').replace(/[|\[\]{}<>_~]+/g, ' ')
+    .split(/\s+/).map(w => w.replace(/^['"“”`´.,;:]+(?=[A-Za-z0-9ÁÉÍÓÚÑáéíóúñ(])/, '')).join(' ')
+    .replace(/(\s+[-—–.,;:'"“”]+)+\s*$/, '').replace(/\s+/g, ' ').trim();
+  // arma el texto descartando líneas y palabras de baja confianza (ruido del papel o de los bordes)
+  function textoPorConfianza(data) {
+    const lineas = [];
+    (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => { if ((l.words || []).length) lineas.push(l); })));
+    if (!lineas.length) return limpiarTexto(data.text);
+    const out = [];
+    for (const l of lineas) {
+      const ws = l.words.filter(w => w.text && w.text.trim());
+      if (!ws.length) continue;
+      const mc = ws.reduce((s, w) => s + w.confidence, 0) / ws.length;
+      if (mc < 50 && lineas.length > 1) continue;
+      const keep = ws.filter(w => !(w.confidence < 35 && (w.text.trim().length <= 3 || !/[A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]/.test(w.text))));
+      if (keep.length) out.push(keep.sort((a, b) => a.bbox.x0 - b.bbox.x0).map(w => w.text.trim()).join(' '));
+    }
+    return limpiarTexto(out.join(' '));
+  }
+  // quita una etiqueta corta al inicio: "Nombre/Razón Social: ..." -> "..."  (solo si tiene hasta 4 palabras y 30 letras)
+  const quitarEtiqueta = t => t.replace(/^\s*([^:]{1,30}):\s*/, (m, pre) => (pre.trim().split(/\s+/).length <= 4 ? '' : m));
+
+  async function leerCajas() {
+    const validas = cajas.filter(c => c.w >= 0.01 && c.h >= 0.008);
+    if (!validas.length) { alert('Dibuja al menos un recuadro rojo sobre lo que quieres leer.'); return; }
+    safe.set('inv_cajas2', JSON.stringify(validas));
+    $('editor').hidden = true;
+    $('resultado').hidden = false; $('guardar').disabled = true;
+    $('campos').innerHTML = ''; $('crudo').value = '';
+    const pv = $('prev'); pv.src = urlFoto; pv.style.display = 'block'; $('prevHint').style.display = 'block';
+    const pr = $('prog'); pr.style.display = 'block'; pr.value = 0;
+    $('resultado').scrollIntoView({ behavior: 'smooth' });
+    try {
+      msg('Preparando lo marcado…');
+      const crops = validas.map(recortar);
+      const miniaturas = crops.map(cv => cv.toDataURL('image/jpeg', 0.8));
+      let etiqueta = 'Cargando el motor de lectura…'; msg(etiqueta);
+      const w = await getWorker(m => { msg(etiqueta + ' ' + Math.round(m.progress * 100) + '%'); pr.value = m.progress; });
+      await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
+      const giros = [];
+      const leer = async (cv, i) => {
+        etiqueta = 'Leyendo el recuadro ' + (i + 1) + ' de ' + crops.length + '…'; msg(etiqueta);
+        const intento = async (img, psm) => {
+          await w.setParameters({ tessedit_pageseg_mode: psm });
+          const { data } = await w.recognize(img, {}, { text: true, blocks: true });
+          return { t: textoPorConfianza(data), conf: data.confidence || 0 };
+        };
+        let mejor = await intento(cv, '6');
+        if (!mejor.t || mejor.conf < 60) {   // reintento: modo "una sola línea" (suele limpiar el ruido en recuadros bajos)
+          const otro = await intento(cv, '7');
+          if (otro.t && (!mejor.t || otro.conf > mejor.conf)) mejor = otro;
+        }
+        if (!mejor.t || mejor.conf < 60) {   // ¿texto de lado o al revés? probar girando el recorte
+          etiqueta = 'Probando girar el recuadro ' + (i + 1) + '…'; msg(etiqueta);
+          let giro = 0;
+          for (const g of [90, -90, 180]) {
+            const r = await intento(rotar(cv, g), '6');
+            if (r.t && r.conf > mejor.conf + 8) { mejor = r; giro = g; }
+            if (mejor.conf >= 80) break;
+          }
+          if (giro) giros.push(i + 1);
+        }
+        await w.setParameters({ tessedit_pageseg_mode: '6' });
+        return mejor.t;
+      };
+      const textos = [];
+      for (let i = 0; i < crops.length; i++) textos.push(await leer(crops[i], i));
+      await w.setParameters({ tessedit_pageseg_mode: '3' });
+      $('crudo').value = textos.map((t, i) => 'RECUADRO ' + (i + 1) + ':\n' + t).join('\n\n');
+      const finales = textos.map(t => formatear($('optEti').checked ? quitarEtiqueta(t) : t, true));
+      mostrarCampos(finales, miniaturas);
+      const vacios = textos.map((t, i) => (t ? 0 : i + 1)).filter(Boolean);
+      if (vacios.length) msg('No pude leer el recuadro ' + vacios.join(', ') + '. Pulsa «Volver a marcar» y ajústalo, o escribe a mano.', 'aviso');
+      else msg('Listo. Revisa el texto y guarda.' + (giros.length ? ' (El recuadro ' + giros.join(', ') + ' estaba de lado y se giró solo; si toda la foto está acostada, usa «↻ Girar».)' : ''));
+      $('guardar').disabled = false;
+    } catch (err) {
+      msg('Error: ' + (err && err.message ? err.message : err), 'err');
+      $('guardar').disabled = false;
+    } finally { pr.style.display = 'none'; }
+  }
+
+  // ---------- Visor de la foto ----------
+  let zoomVisor = 1, anchoBaseVisor = 0, altoBaseVisor = 0, moverVisor = false, arrastreVisor = null;
+  function medirBaseVisor() {
+    const im = $('visorImg'), scroll = $('visorScroll');
+    if (!im.naturalWidth || !im.naturalHeight) return false;
+    const escala = im.classList.contains('ajustada')
+      ? Math.min(1, scroll.clientWidth / im.naturalWidth, scroll.clientHeight / im.naturalHeight)
+      : 1;
+    anchoBaseVisor = im.naturalWidth * escala;
+    altoBaseVisor = im.naturalHeight * escala;
+    return true;
+  }
+  function actualizarControlesZoomVisor() {
+    $('visorZoomNivel').textContent = Math.round(zoomVisor * 100) + '%';
+    $('visorMenos').disabled = zoomVisor <= 1;
+    $('visorMas').disabled = zoomVisor >= 5;
+  }
+  function reiniciarZoomVisor() {
+    zoomVisor = 1;
+    const im = $('visorImg');
+    im.classList.remove('zoom');
+    im.style.width = '';
+    im.style.height = '';
+    medirBaseVisor();
+    actualizarControlesZoomVisor();
+  }
+  function cambiarZoomVisor(factor, clientX, clientY) {
+    const im = $('visorImg'), scroll = $('visorScroll');
+    if (!medirBaseVisor()) return;
+    const siguiente = Math.max(1, Math.min(5, zoomVisor * factor));
+    if (siguiente === zoomVisor) return;
+    const viewport = scroll.getBoundingClientRect(), anterior = im.getBoundingClientRect();
+    const xImagen = Math.max(0, Math.min(anterior.width, clientX - anterior.left));
+    const yImagen = Math.max(0, Math.min(anterior.height, clientY - anterior.top));
+    const escala = siguiente / zoomVisor;
+    zoomVisor = siguiente;
+    if (zoomVisor === 1) {
+      reiniciarZoomVisor();
+      scroll.scrollTo(0, 0);
+    } else {
+      im.classList.add('zoom');
+      im.style.width = (anchoBaseVisor * zoomVisor) + 'px';
+      im.style.height = (altoBaseVisor * zoomVisor) + 'px';
+      const nueva = im.getBoundingClientRect();
+      scroll.scrollLeft = nueva.left - viewport.left + scroll.scrollLeft + xImagen * escala - (clientX - viewport.left);
+      scroll.scrollTop = nueva.top - viewport.top + scroll.scrollTop + yImagen * escala - (clientY - viewport.top);
+    }
+    actualizarControlesZoomVisor();
+  }
+  function zoomVisorAlCentro(factor) {
+    const scroll = $('visorScroll').getBoundingClientRect(), im = $('visorImg').getBoundingClientRect();
+    const x = Math.max(im.left, Math.min(im.right, scroll.left + scroll.width / 2));
+    const y = Math.max(im.top, Math.min(im.bottom, scroll.top + scroll.height / 2));
+    cambiarZoomVisor(factor, x, y);
+  }
+  function establecerMoverVisor(activo) {
+    moverVisor = activo;
+    $('visorMover').classList.toggle('activo', activo);
+    $('visorMover').textContent = activo ? '✋ Mover activo' : '✋ Mover';
+    $('visorMover').setAttribute('aria-pressed', String(activo));
+    $('visorScroll').classList.toggle('mover', activo);
+  }
+  function abrirVisor() {
+    if (!urlFoto) return;
+    const im = $('visorImg'); im.src = urlFoto; im.className = 'ajustada';
+    $('visorModo').textContent = '🔍 Tamaño original'; $('visor').hidden = false;
+    establecerMoverVisor(false);
+    reiniciarZoomVisor();
+    $('visorScroll').scrollTo(0, 0);
+  }
+  $('prev').addEventListener('click', abrirVisor);
+  $('visorCerrar').addEventListener('click', () => { $('visor').hidden = true; });
+  $('visorModo').addEventListener('click', () => {
+    const im = $('visorImg'), orig = im.classList.contains('ajustada');
+    im.className = orig ? 'original' : 'ajustada';
+    $('visorModo').textContent = orig ? '↔️ Ajustar a pantalla' : '🔍 Tamaño original';
+    reiniciarZoomVisor();
+    $('visorScroll').scrollTo(0, 0);
+  });
+  $('visorMover').addEventListener('click', () => establecerMoverVisor(!moverVisor));
+  $('visorMenos').addEventListener('click', () => zoomVisorAlCentro(1 / 1.25));
+  $('visorMas').addEventListener('click', () => zoomVisorAlCentro(1.25));
+  $('visorScroll').addEventListener('wheel', e => {
+    if ($('visor').hidden || !e.deltaY) return;
+    e.preventDefault();
+    cambiarZoomVisor(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY);
+  }, { passive: false });
+  $('visorScroll').addEventListener('pointerdown', e => {
+    if (!moverVisor || $('visor').hidden || e.button !== 0 || e.target !== $('visorImg')) return;
+    const scroll = $('visorScroll');
+    arrastreVisor = { x: e.clientX, y: e.clientY, left: scroll.scrollLeft, top: scroll.scrollTop };
+    scroll.classList.add('arrastrando');
+    scroll.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  $('visorScroll').addEventListener('pointermove', e => {
+    if (!arrastreVisor) return;
+    const scroll = $('visorScroll');
+    scroll.scrollLeft = arrastreVisor.left - (e.clientX - arrastreVisor.x);
+    scroll.scrollTop = arrastreVisor.top - (e.clientY - arrastreVisor.y);
+    e.preventDefault();
+  });
+  function terminarArrastreVisor(e) {
+    if (!arrastreVisor) return;
+    arrastreVisor = null;
+    $('visorScroll').classList.remove('arrastrando');
+    if ($('visorScroll').hasPointerCapture(e.pointerId)) $('visorScroll').releasePointerCapture(e.pointerId);
+  }
+  $('visorScroll').addEventListener('pointerup', terminarArrastreVisor);
+  $('visorScroll').addEventListener('pointercancel', terminarArrastreVisor);
+
+  // ---------- Buscar actualización ----------
+  $('actualizar').addEventListener('click', async () => {
+    const m = $('msgPrep'), b = $('actualizar'); b.disabled = true;
+    try {
+      if (!navigator.onLine) throw new Error('Necesitas internet para buscar la actualización.');
+      m.textContent = 'Descargando la última versión…';
+      const c = await caches.open('inventario-ocr-v13');
+      for (const u of ['./', './index.html', './parser.js', './manifest.webmanifest']) {
+        const r = await fetch(u, { cache: 'reload' }); if (r.ok) await c.put(u, r.clone());
+      }
+      m.textContent = '✅ Actualizado. Recargando…';
+      setTimeout(() => location.reload(), 600);
+    } catch (err) { m.textContent = '⚠️ ' + (err.message || err); b.disabled = false; }
+  });
+
+  $('cam').addEventListener('change', e => { nuevaFoto(e.target.files[0]); e.target.value = ''; });
+  $('gal').addEventListener('change', e => { nuevaFoto(e.target.files[0]); e.target.value = ''; });
+  $('descartar').addEventListener('click', () => { $('resultado').hidden = true; });
+
+  // ---------- Lista acumulada ----------
+  const lista = $('lista');
+  lista.value = safe.get(LS.lista) || '';
+  function actualizarCuenta() {
+    const n = lista.value.trim() ? lista.value.trim().split(/\n\s*\n/).length : 0;
+    $('cuenta').textContent = n ? n + ' párrafo(s) · ' + lista.value.length + ' caracteres' : '';
+  }
+  actualizarCuenta();
+  lista.addEventListener('input', () => { safe.set(LS.lista, lista.value); actualizarCuenta(); });
+
+  $('guardar').addEventListener('click', () => {
+    const partes = [...document.querySelectorAll('.campoTxt')].map(t => t.value.trim()).filter(Boolean);
+    if (!partes.length) { msg('No hay nada para guardar.', 'err'); return; }
+    const bloque = partes.join('\n\n');
+    lista.value = (lista.value.trim() ? lista.value.replace(/\s+$/, '') + '\n\n' : '') + bloque + '\n';
+    safe.set(LS.lista, lista.value); actualizarCuenta();
+    $('resultado').hidden = true;
+    lista.scrollTop = lista.scrollHeight;
+    $('cuenta').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  $('copiar').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(lista.value); }
+    catch (_) { lista.select(); document.execCommand('copy'); }
+    const b = $('copiar'); const t = b.textContent; b.textContent = '✅ Copiado'; setTimeout(() => b.textContent = t, 1500);
+  });
+  const nombreArchivo = () => 'inventario_' + new Date().toISOString().slice(0, 10) + '.txt';
+  $('bajar').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lista.value], { type: 'text/plain;charset=utf-8' }));
+    a.download = nombreArchivo(); document.body.appendChild(a); a.click(); a.remove();
+  });
+  $('compartir').addEventListener('click', async () => {
+    const f = new File([lista.value], nombreArchivo(), { type: 'text/plain' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] });
+      else if (navigator.share) await navigator.share({ text: lista.value });
+      else alert('Tu navegador no permite compartir. Usa «Descargar .txt» o «Copiar todo».');
+    } catch (_) {}
+  });
+  $('vaciar').addEventListener('click', () => {
+    if (lista.value.trim() && confirm('¿Borrar toda la lista? (Descarga o copia antes si la necesitas)')) {
+      lista.value = ''; safe.set(LS.lista, ''); actualizarCuenta();
+    }
+  });
+
+  // ---------- Preparar sin internet ----------
+  $('preparar').addEventListener('click', async () => {
+    const b = $('preparar'), m = $('msgPrep'); b.disabled = true;
+    try {
+      if (!navigator.onLine) throw new Error('Necesitas internet solo para este paso.');
+      m.textContent = 'Descargando el motor de lectura…';
+      const w = await getWorker(x => { m.textContent = 'Descargando… ' + Math.round(x.progress * 100) + '%'; });
+      // lectura de prueba para que se guarden todos los archivos necesarios
+      const cv = document.createElement('canvas'); cv.width = 700; cv.height = 160;
+      const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 700, 160);
+      c.fillStyle = '#000'; c.font = '40px Arial'; c.fillText('Razón Social: PRUEBA S.A.', 20, 90);
+      const { data } = await w.recognize(cv);
+      if (!/PRUEBA/i.test(data.text)) throw new Error('La lectura de prueba falló, intenta de nuevo.');
+      safe.set(LS.listo, '1'); pintarEstado();
+      const claves = await caches.keys().then(async ks => { let n = 0; for (const k of ks) n += (await (await caches.open(k)).keys()).length; return n; }).catch(() => '?');
+      m.textContent = '✅ Listo. Ya puedes usarla sin internet. Archivos guardados: ' + claves + '.';
+    } catch (err) {
+      m.textContent = '⚠️ ' + (err.message || err);
+    } finally { b.disabled = false; }
+  });
+  if (safe.get(LS.listo) !== '1') $('setup').open = true;
+})();
+</script>
+</body>
+</html>
