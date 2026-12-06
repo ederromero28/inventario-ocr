@@ -105,7 +105,7 @@
 </head>
 <body>
 <header>
-  <h1>Inventario OCR<span id="ver">v14</span></h1>
+  <h1>Inventario OCR<span id="ver">v15</span></h1>
   <div class="hder"><button id="tema" title="Modo noche / día">🌙</button><span id="estado">Revisando…</span></div>
 </header>
 
@@ -239,19 +239,31 @@
                  set(k,v){ try { localStorage.setItem(k,v); } catch(_) {} } };
 
 
-  async function mostrarRamaLocal() {
-    if (!['localhost', '127.0.0.1', '::1'].includes(location.hostname)) return;
+  async function mostrarVersion() {
+    if (['localhost', '127.0.0.1', '::1'].includes(location.hostname)) {
+      try {
+        const r = await fetch('./__branch', { cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const info = await r.json();
+        if (!info.branch || typeof info.branch !== 'string') throw new Error('El servidor no devolvió el nombre de la rama.');
+        $('ver').textContent = info.branch;
+        return;
+      } catch (err) {
+        console.warn('No se pudo detectar la rama Git; se intentará leer version.json.', err);
+      }
+    }
+
     try {
-      const r = await fetch('./__branch', { cache: 'no-store' });
+      const r = await fetch('./version.json', { cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const info = await r.json();
-      if (!info.branch || typeof info.branch !== 'string') throw new Error('El servidor no devolvió el nombre de la rama.');
+      if (!info.branch || typeof info.branch !== 'string') throw new Error('version.json no contiene el nombre de la rama.');
       $('ver').textContent = info.branch;
     } catch (err) {
-      console.warn('No se pudo detectar la rama Git. Inicia la app con «python devserver.py».', err);
+      console.warn('No se pudo leer version.json. Genera el ZIP con «python crear_zip.py».', err);
     }
   }
-  mostrarRamaLocal();
+  mostrarVersion();
 
   // ---------- Modo noche ----------
   function pintarTema() {
@@ -1175,7 +1187,7 @@
     try {
       if (!navigator.onLine) throw new Error('Necesitas internet para buscar la actualización.');
       m.textContent = 'Descargando la última versión…';
-      const c = await caches.open('inventario-ocr-v14');
+      const c = await caches.open('inventario-ocr-v15');
       for (const u of ['./', './index.html', './parser.js', './manifest.webmanifest']) {
         const r = await fetch(u, { cache: 'reload' }); if (r.ok) await c.put(u, r.clone());
       }

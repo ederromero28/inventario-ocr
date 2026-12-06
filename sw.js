@@ -1,6 +1,6 @@
 // Service worker: guarda la app y los archivos del OCR para que funcionen sin internet.
-const CACHE = 'inventario-ocr-v14';
-const SHELL = ['./', './index.html', './parser.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'inventario-ocr-v15';
+const SHELL = ['./', './index.html', './parser.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './version.json'];
 const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 const XLSX = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
 
