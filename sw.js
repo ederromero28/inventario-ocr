@@ -1,13 +1,15 @@
 // Service worker: guarda la app y los archivos del OCR para que funcionen sin internet.
-const CACHE = 'inventario-ocr-v13';
+const CACHE = 'inventario-ocr-v14';
 const SHELL = ['./', './index.html', './parser.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const XLSX = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
     await Promise.all(SHELL.map(u => c.add(u).catch(() => {})));
     try { await c.put(TESS, await fetch(new Request(TESS, { mode: 'no-cors' }))); } catch (_) {}
+    try { await c.put(XLSX, await fetch(new Request(XLSX, { mode: 'no-cors' }))); } catch (_) {}
     self.skipWaiting();
   })());
 });

@@ -69,6 +69,10 @@
   #edTop .chip.mas { background:#1f5aa6; }
   #edTop .chip.act { border-color:#e53935; background:#4a1f1d; }
   #edHint { font-size:12px; color:#c8d0da; padding:6px 10px; background:#000; text-align:center; }
+  #loteNav { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; background:#101820; }
+  #loteNav[hidden] { display:none; }
+  #loteNav button { min-width:110px; padding:9px 12px; }
+  #lotePos { color:#fff; font-size:13px; text-align:center; }
   #edScroll { flex:1; overflow:auto; display:flex; background:#1b242e; min-height:0; -webkit-overflow-scrolling:touch; }
   #edWrap { position:relative; margin:auto; flex:none; user-select:none; -webkit-user-select:none; }
   #edImg { display:block; width:100%; height:100%; pointer-events:none; -webkit-user-drag:none; }
@@ -98,13 +102,18 @@
 </head>
 <body>
 <header>
-  <h1>Inventario OCR<span id="ver">v13</span></h1>
+  <h1>Inventario OCR<span id="ver">v14</span></h1>
   <div class="hder"><button id="tema" title="Modo noche / día">🌙</button><span id="estado">Revisando…</span></div>
 </header>
 
 <div id="editor" hidden>
   <div id="edTop"></div>
   <div id="edHint"></div>
+  <div id="loteNav" hidden>
+    <button class="sec" id="loteAnterior" type="button">◀ Anterior</button>
+    <span id="lotePos"></span>
+    <button class="sec" id="loteSiguiente" type="button">Siguiente ▶</button>
+  </div>
   <div id="edScroll">
     <div id="edWrap">
       <img id="edImg" alt="Foto">
@@ -151,9 +160,13 @@
     <button class="grande" id="abrirCam">📷 Tomar foto</button>
     <input id="cam" type="file" accept="image/*" capture="environment" hidden>
     <div class="fila" style="margin-top:10px">
-      <label class="btn sec" for="gal">🖼️ Elegir de la galería</label>
+      <label class="btn sec" for="gal">🖼️ Elegir una imagen</label>
       <input id="gal" type="file" accept="image/*" hidden>
+      <label class="btn sec" for="galLote">🖼️ Elegir varias (máx. 10)</label>
+      <input id="galLote" type="file" accept="image/*" multiple hidden>
     </div>
+    <small>En el lote, marca cada foto con las flechas y pulsa «Leer lote» al terminar.</small>
+    <small id="loteEstado" role="status" aria-live="polite" hidden></small>
     <label class="chk"><input type="checkbox" id="optMay" checked> Convertir a MAYÚSCULAS</label>
     <label class="chk"><input type="checkbox" id="optTil"> Quitar tildes (Á→A)</label>
     <label class="chk"><input type="checkbox" id="optBadge" checked> Dejar espacio abajo para el cartel «Powered by Netlify»</label>
@@ -162,7 +175,7 @@
   </section>
 
   <section id="resultado" hidden>
-    <h2>Texto leído (puedes corregirlo)</h2>
+    <h2 id="resultadoTitulo">Texto leído (puedes corregirlo)</h2>
     <img id="prev" alt="Vista previa">
     <div id="prevHint">🔍 Toca la imagen para verla en su tamaño original</div>
     <progress id="prog" max="1" value="0"></progress>
@@ -184,9 +197,12 @@
     <div class="fila" style="margin-top:10px">
       <button id="copiar">📋 Copiar todo</button>
       <button id="bajar">⬇️ Descargar .txt</button>
+      <button class="sec" id="exportarExcel">📊 Exportar Excel</button>
       <button class="sec" id="compartir">📤 Compartir</button>
       <button class="peligro" id="vaciar">🗑️ Vaciar</button>
     </div>
+    <small>En Excel, cada imagen será una fila; las columnas se nombran COLUMNA_1, COLUMNA_2, etc., según los recuadros extraídos.</small>
+    <div id="excelMsg" role="status" aria-live="polite" style="font-size:13px;margin-top:8px;color:var(--muted)"></div>
   </section>
 
   <section>
@@ -204,14 +220,35 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="parser.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const LS = { lista: 'inv_lista', listo: 'inv_listo' };
+  const LS = {
+    lista: 'inv_lista',
+    listo: 'inv_listo',
+    excelRegistros: 'inv_excel_registros',
+    excelAnterior: 'inv_excel_anterior',
+    excelInicializado: 'inv_excel_inicializado'
+  };
   const safe = { get(k){ try { return localStorage.getItem(k); } catch(_) { return null; } },
                  set(k,v){ try { localStorage.setItem(k,v); } catch(_) {} } };
 
+
+  async function mostrarRamaLocal() {
+    if (!['localhost', '127.0.0.1', '::1'].includes(location.hostname)) return;
+    try {
+      const r = await fetch('./__branch', { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const info = await r.json();
+      if (!info.branch || typeof info.branch !== 'string') throw new Error('El servidor no devolvió el nombre de la rama.');
+      $('ver').textContent = info.branch;
+    } catch (err) {
+      console.warn('No se pudo detectar la rama Git. Inicia la app con «python devserver.py».', err);
+    }
+  }
+  mostrarRamaLocal();
 
   // ---------- Modo noche ----------
   function pintarTema() {
@@ -390,7 +427,7 @@
     cv.getContext('2d').drawImage(v, 0, 0);
     cv.toBlob(b => {
       cerrarCam();
-      if (b) nuevaFoto(new File([b], 'foto.jpg', { type: 'image/jpeg' }));
+      if (b) cargarFotoUnica(new File([b], 'foto.jpg', { type: 'image/jpeg' }));
     }, 'image/jpeg', 0.95);
   });
 
@@ -411,6 +448,9 @@
   const MAXC = 12, wrap = $('edWrap');
   const CAJAS_DEF = () => [{ x: .05, y: .2, w: .9, h: .05 }, { x: .05, y: .5, w: .9, h: .12 }];
   let fotoFile = null, fotoBmp = null, cajas = cargarCajas(), activa = 0, zoom = 1, modoMarcar = true, aspecto = 1, drag = null;
+  const MAXFOTOS = 10;
+  let loteFotos = [], loteCajas = [], indiceLote = 0, loteActivo = false, loteFase = '', loteGuardadas = 0, loteOmitidas = 0;
+  const clonarCajas = valores => valores.map(c => ({ ...c }));
   function cargarCajas() {
     try { const a = JSON.parse(safe.get('inv_cajas2')); if (Array.isArray(a)) { const v = a.filter(c => c && c.w > 0 && c.h > 0).slice(0, MAXC); if (v.length) return v; } } catch (_) {}
     try { const o = JSON.parse(safe.get('inv_cajas')); if (o && o.razon && o.desc) return [o.razon, o.desc]; } catch (_) {}
@@ -419,12 +459,157 @@
   const vacia = c => !(c.w > 0 && c.h > 0);
   const dimsFoto = () => ({ W: fotoBmp.width || fotoBmp.naturalWidth, H: fotoBmp.height || fotoBmp.naturalHeight });
 
-  async function nuevaFoto(file) {
+  function pintarNavegacionLote() {
+    const navegando = loteActivo && loteFase === 'marcando';
+    $('loteNav').hidden = !navegando;
+    $('edAuto').hidden = loteActivo;
+    $('edLeer').textContent = navegando ? '✅ Leer lote' : '✅ Leer lo marcado';
+    $('loteAnterior').disabled = indiceLote === 0;
+    $('loteSiguiente').disabled = indiceLote >= loteFotos.length - 1;
+    $('lotePos').textContent = loteActivo ? 'Imagen ' + (indiceLote + 1) + ' de ' + loteFotos.length : '';
+  }
+  async function nuevaFoto(file, recuadrosIniciales) {
     if (!file) return;
+    if (urlFoto) URL.revokeObjectURL(urlFoto);
+    if (fotoBmp && typeof fotoBmp.close === 'function') fotoBmp.close();
     fotoFile = file; urlFoto = URL.createObjectURL(file);
     try { fotoBmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
     catch (_) { fotoBmp = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = urlFoto; }); }
+    if (recuadrosIniciales) { cajas = clonarCajas(recuadrosIniciales); activa = 0; }
     abrirEditor();
+  }
+  function mostrarEstadoLote(texto) {
+    const estado = $('loteEstado');
+    estado.textContent = texto;
+    estado.hidden = false;
+  }
+  function terminarLote() {
+    loteActivo = false;
+    loteFotos = [];
+    loteCajas = [];
+    indiceLote = 0;
+    loteFase = '';
+    $('editor').hidden = true;
+    $('resultado').hidden = true;
+    pintarNavegacionLote();
+    mostrarEstadoLote('Lote terminado: ' + loteGuardadas + ' guardada(s), ' + loteOmitidas + ' omitida(s).');
+    if (loteGuardadas) $('cuenta').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function guardarCajasLoteActual() {
+    if (loteActivo && loteFotos[indiceLote]) loteCajas[indiceLote] = clonarCajas(cajas);
+  }
+  async function cargarFotoLote(indice) {
+    indiceLote = indice;
+    const file = loteFotos[indiceLote];
+    if (!file) { terminarLote(); return; }
+    pintarNavegacionLote();
+    mostrarEstadoLote('Imagen ' + (indiceLote + 1) + ' de ' + loteFotos.length + ': ' + file.name);
+    try { await nuevaFoto(file, loteCajas[indiceLote]); }
+    catch (err) {
+      loteActivo = false;
+      loteFotos = [];
+      loteCajas = [];
+      indiceLote = 0;
+      loteFase = '';
+      $('editor').hidden = true;
+      pintarNavegacionLote();
+      mostrarEstadoLote('No se pudo abrir «' + file.name + '»: ' + (err && err.message ? err.message : err) + '. Selecciona otro lote o intenta con otra imagen.');
+    }
+  }
+  function iniciarLote(files) {
+    if (!files.length) return;
+    if (loteActivo || !$('resultado').hidden) {
+      mostrarEstadoLote('Guarda o descarta el resultado actual antes de seleccionar un lote.');
+      return;
+    }
+    if (files.length > MAXFOTOS) {
+      mostrarEstadoLote('Seleccionaste ' + files.length + ' imágenes; el máximo por lote es ' + MAXFOTOS + '. Selecciona un grupo más pequeño.');
+      return;
+    }
+    const invalidas = files.filter(file => file.type
+      ? !file.type.startsWith('image/')
+      : !/\.(avif|bmp|gif|heic|heif|jpe?g|png|tiff?|webp)$/i.test(file.name));
+    if (invalidas.length) {
+      mostrarEstadoLote('El lote incluye archivos que no son imágenes. Selecciona únicamente imágenes.');
+      return;
+    }
+    loteFotos = files;
+    loteCajas = files.map(() => CAJAS_DEF());
+    indiceLote = 0;
+    loteGuardadas = 0;
+    loteOmitidas = 0;
+    loteActivo = true;
+    loteFase = 'marcando';
+    $('resultado').hidden = true;
+    cargarFotoLote(0);
+  }
+  async function moverFotoLote(delta) {
+    if (!loteActivo || loteFase !== 'marcando') return;
+    guardarCajasLoteActual();
+    const siguiente = indiceLote + delta;
+    if (siguiente < 0 || siguiente >= loteFotos.length) return;
+    await cargarFotoLote(siguiente);
+  }
+  async function iniciarLecturaLote() {
+    if (!loteActivo || loteFase !== 'marcando') return;
+    guardarCajasLoteActual();
+    const sinRecuadro = loteCajas.findIndex(lista => !lista.some(c => c.w >= 0.01 && c.h >= 0.008));
+    if (sinRecuadro >= 0) {
+      await cargarFotoLote(sinRecuadro);
+      mostrarEstadoLote('Marca al menos un recuadro en la imagen ' + (sinRecuadro + 1) + ' antes de leer el lote.');
+      return;
+    }
+    loteFase = 'leyendo';
+    indiceLote = 0;
+    pintarNavegacionLote();
+    await leerSiguienteFotoLote();
+  }
+  async function leerSiguienteFotoLote() {
+    const file = loteFotos[indiceLote];
+    if (!file) { terminarLote(); return; }
+    mostrarEstadoLote('Leyendo imagen ' + (indiceLote + 1) + ' de ' + loteFotos.length + ': ' + file.name);
+    try {
+      await nuevaFoto(file, loteCajas[indiceLote]);
+      $('editor').hidden = true;
+      await leerCajas();
+      mostrarEstadoLote('Revisa el resultado de la imagen ' + (indiceLote + 1) + ' de ' + loteFotos.length + ': ' + file.name);
+    } catch (err) {
+      $('editor').hidden = true;
+      mostrarEstadoLote('No se pudo procesar «' + file.name + '»: ' + (err && err.message ? err.message : err));
+    }
+  }
+  function cancelarLote() {
+    if (!loteActivo) return false;
+    const pendientes = loteFotos.length - indiceLote;
+    loteActivo = false;
+    loteFotos = [];
+    loteCajas = [];
+    indiceLote = 0;
+    loteFase = '';
+    $('editor').hidden = true;
+    $('resultado').hidden = true;
+    pintarNavegacionLote();
+    mostrarEstadoLote('Lote cancelado: ' + loteGuardadas + ' guardada(s); ' + pendientes + ' imagen(es) pendiente(s) descartada(s).');
+    return true;
+  }
+  async function avanzarLote(guardada) {
+    if (!loteActivo || loteFase !== 'leyendo') return false;
+    if (guardada) loteGuardadas++; else loteOmitidas++;
+    indiceLote += 1;
+    if (indiceLote >= loteFotos.length) terminarLote();
+    else await leerSiguienteFotoLote();
+    return true;
+  }
+  function cargarFotoUnica(file) {
+    loteActivo = false;
+    loteFotos = [];
+    loteCajas = [];
+    indiceLote = 0;
+    loteFase = '';
+    $('resultado').hidden = true;
+    $('loteEstado').hidden = true;
+    pintarNavegacionLote();
+    nuevaFoto(file);
   }
 
   function ajustarEditor(centro) {
@@ -482,7 +667,7 @@
     im.src = urlFoto;
     $('editor').hidden = false;
     aspecto = dimsFoto().W / dimsFoto().H;
-    ajustarEditor(false); reconstruirCajas();
+    ajustarEditor(false); reconstruirCajas(); pintarNavegacionLote();
   }
   window.addEventListener('resize', () => { if (!$('editor').hidden) ajustarEditor(true); });
 
@@ -537,9 +722,11 @@
     if (!cajas.length) cajas.push({ x: 0, y: 0, w: 0, h: 0 });
     activa = Math.min(activa, cajas.length - 1); reconstruirCajas();
   });
-  $('edCancelar').addEventListener('click', () => { $('editor').hidden = true; });
-  $('edAuto').addEventListener('click', () => { $('editor').hidden = true; procesar(fotoFile); });
-  $('edLeer').addEventListener('click', () => leerCajas());
+  $('edCancelar').addEventListener('click', () => { if (!cancelarLote()) $('editor').hidden = true; });
+  $('edAuto').addEventListener('click', () => { if (!loteActivo) { $('editor').hidden = true; procesar(fotoFile); } });
+  $('edLeer').addEventListener('click', () => loteFase === 'marcando' ? iniciarLecturaLote() : leerCajas());
+  $('loteAnterior').addEventListener('click', () => moverFotoLote(-1));
+  $('loteSiguiente').addEventListener('click', () => moverFotoLote(1));
   $('remarcar').addEventListener('click', () => { if (fotoBmp) abrirEditor(); });
 
   // Deja el recorte en blanco y negro limpio: quita grano del papel, fondos grises y líneas de tabla.
@@ -646,9 +833,13 @@
   async function leerCajas() {
     const validas = cajas.filter(c => c.w >= 0.01 && c.h >= 0.008);
     if (!validas.length) { alert('Dibuja al menos un recuadro rojo sobre lo que quieres leer.'); return; }
+    if (loteFase === 'leyendo') loteCajas[indiceLote] = clonarCajas(cajas);
     safe.set('inv_cajas2', JSON.stringify(validas));
     $('editor').hidden = true;
     $('resultado').hidden = false; $('guardar').disabled = true;
+    $('resultadoTitulo').textContent = loteFase === 'leyendo'
+      ? 'Imagen ' + (indiceLote + 1) + ' de ' + loteFotos.length + ': ' + loteFotos[indiceLote].name
+      : 'Texto leído (puedes corregirlo)';
     $('campos').innerHTML = ''; $('crudo').value = '';
     const pv = $('prev'); pv.src = urlFoto; pv.style.display = 'block'; $('prevHint').style.display = 'block';
     const pr = $('prog'); pr.style.display = 'block'; pr.value = 0;
@@ -673,28 +864,40 @@
           const otro = await intento(cv, '7');
           if (otro.t && (!mejor.t || otro.conf > mejor.conf)) mejor = otro;
         }
-        if (!mejor.t || mejor.conf < 60) {   // ¿texto de lado o al revés? probar girando el recorte
+        let giro = 0;
+        if ((!mejor.t || mejor.conf < 60) && cv.height > cv.width * 1.15) {
           etiqueta = 'Probando girar el recuadro ' + (i + 1) + '…'; msg(etiqueta);
-          let giro = 0;
-          for (const g of [90, -90, 180]) {
+          const original = mejor;
+          let candidato = null, giroCandidato = 0;
+          for (const g of [90, -90]) {
             const r = await intento(rotar(cv, g), '6');
-            if (r.t && r.conf > mejor.conf + 8) { mejor = r; giro = g; }
-            if (mejor.conf >= 80) break;
+            if (r.t && r.conf >= Math.max(60, original.conf + 15) && (!candidato || r.conf > candidato.conf)) {
+              candidato = r;
+              giroCandidato = g;
+            }
           }
-          if (giro) giros.push(i + 1);
+          if (candidato) { mejor = candidato; giro = giroCandidato; }
         }
+        if (giro) giros.push(i + 1);
         await w.setParameters({ tessedit_pageseg_mode: '6' });
-        return mejor.t;
+        return { texto: mejor.t, confianza: mejor.conf };
       };
-      const textos = [];
-      for (let i = 0; i < crops.length; i++) textos.push(await leer(crops[i], i));
+      const lecturas = [];
+      for (let i = 0; i < crops.length; i++) lecturas.push(await leer(crops[i], i));
       await w.setParameters({ tessedit_pageseg_mode: '3' });
+      const textos = lecturas.map(lectura => lectura.texto);
       $('crudo').value = textos.map((t, i) => 'RECUADRO ' + (i + 1) + ':\n' + t).join('\n\n');
       const finales = textos.map(t => formatear($('optEti').checked ? quitarEtiqueta(t) : t, true));
       mostrarCampos(finales, miniaturas);
       const vacios = textos.map((t, i) => (t ? 0 : i + 1)).filter(Boolean);
       if (vacios.length) msg('No pude leer el recuadro ' + vacios.join(', ') + '. Pulsa «Volver a marcar» y ajústalo, o escribe a mano.', 'aviso');
-      else msg('Listo. Revisa el texto y guarda.' + (giros.length ? ' (El recuadro ' + giros.join(', ') + ' estaba de lado y se giró solo; si toda la foto está acostada, usa «↻ Girar».)' : ''));
+      else {
+        const avisos = [];
+        if (giros.length) avisos.push('Se giró automáticamente el recuadro ' + giros.join(', ') + '.');
+        const bajaConfianza = lecturas.map((lectura, i) => lectura.confianza < 60 ? i + 1 : 0).filter(Boolean);
+        if (bajaConfianza.length) avisos.push('Confianza OCR baja en el recuadro ' + bajaConfianza.join(', ') + '; verifica ese texto antes de guardarlo.');
+        msg('Listo. Revisa el texto y guarda.' + (avisos.length ? ' ' + avisos.join(' ') : ''), avisos.length ? 'aviso' : '');
+      }
       $('guardar').disabled = false;
     } catch (err) {
       msg('Error: ' + (err && err.message ? err.message : err), 'err');
@@ -819,7 +1022,7 @@
     try {
       if (!navigator.onLine) throw new Error('Necesitas internet para buscar la actualización.');
       m.textContent = 'Descargando la última versión…';
-      const c = await caches.open('inventario-ocr-v13');
+      const c = await caches.open('inventario-ocr-v14');
       for (const u of ['./', './index.html', './parser.js', './manifest.webmanifest']) {
         const r = await fetch(u, { cache: 'reload' }); if (r.ok) await c.put(u, r.clone());
       }
@@ -828,9 +1031,13 @@
     } catch (err) { m.textContent = '⚠️ ' + (err.message || err); b.disabled = false; }
   });
 
-  $('cam').addEventListener('change', e => { nuevaFoto(e.target.files[0]); e.target.value = ''; });
-  $('gal').addEventListener('change', e => { nuevaFoto(e.target.files[0]); e.target.value = ''; });
-  $('descartar').addEventListener('click', () => { $('resultado').hidden = true; });
+  $('cam').addEventListener('change', e => { cargarFotoUnica(e.target.files[0]); e.target.value = ''; });
+  $('gal').addEventListener('change', e => { cargarFotoUnica(e.target.files[0]); e.target.value = ''; });
+  $('galLote').addEventListener('change', e => { iniciarLote(Array.from(e.target.files || [])); e.target.value = ''; });
+  $('descartar').addEventListener('click', async () => {
+    $('resultado').hidden = true;
+    await avanzarLote(false);
+  });
 
   // ---------- Lista acumulada ----------
   const lista = $('lista');
@@ -842,13 +1049,101 @@
   actualizarCuenta();
   lista.addEventListener('input', () => { safe.set(LS.lista, lista.value); actualizarCuenta(); });
 
-  $('guardar').addEventListener('click', () => {
-    const partes = [...document.querySelectorAll('.campoTxt')].map(t => t.value.trim()).filter(Boolean);
+  function leerRegistrosExcel() {
+    let registros;
+    try {
+      const raw = localStorage.getItem(LS.excelRegistros);
+      registros = raw ? JSON.parse(raw) : [];
+    } catch (err) {
+      throw new Error('No se pudieron leer los datos guardados para Excel: ' + (err.message || err));
+    }
+    if (!Array.isArray(registros) || registros.some(r =>
+      !r || typeof r.nombre !== 'string' || !Array.isArray(r.campos) || r.campos.some(c => typeof c !== 'string'))) {
+      throw new Error('Los datos guardados para Excel están dañados. Descarga primero el archivo de texto y vacía la lista para empezar de nuevo.');
+    }
+    return registros;
+  }
+  function guardarRegistroExcel(nombre, campos) {
+    const registros = leerRegistrosExcel();
+    try {
+      if (localStorage.getItem(LS.excelInicializado) !== '1') {
+        localStorage.setItem(LS.excelAnterior, lista.value);
+        localStorage.setItem(LS.excelInicializado, '1');
+      }
+      registros.push({ nombre, campos });
+      localStorage.setItem(LS.excelRegistros, JSON.stringify(registros));
+    } catch (err) {
+      throw new Error('No se pudo guardar la estructura para Excel: ' + (err.message || err));
+    }
+  }
+  function exportarExcel() {
+    if (!window.XLSX) throw new Error('No está disponible el componente de Excel. Conéctate a internet y recarga para guardarlo para uso sin conexión.');
+    const registros = leerRegistrosExcel();
+    let anterior;
+    try {
+      anterior = localStorage.getItem(LS.excelInicializado) === '1'
+        ? (localStorage.getItem(LS.excelAnterior) || '')
+        : lista.value;
+    } catch (err) {
+      throw new Error('No se pudo leer el texto anterior: ' + (err.message || err));
+    }
+    const filasAnteriores = anterior.trim() ? anterior.trim().split(/\n\s*\n/) : [];
+    if (!registros.length && !filasAnteriores.length) throw new Error('No hay información guardada para exportar.');
+
+    const cantidadColumnas = Math.max(filasAnteriores.length ? 2 : 0, ...registros.map(r => r.campos.length), 0);
+    const encabezados = Array.from({ length: cantidadColumnas }, (_, i) => 'COLUMNA_' + (i + 1));
+    const filas = [encabezados];
+    for (let i = 0; i < filasAnteriores.length; i += 2) {
+      filas.push([
+        filasAnteriores[i] || '',
+        filasAnteriores[i + 1] || '',
+        ...Array(Math.max(0, cantidadColumnas - 2)).fill('')
+      ]);
+    }
+    for (const registro of registros) {
+      filas.push([...registro.campos, ...Array(cantidadColumnas - registro.campos.length).fill('')]);
+    }
+    const hoja = XLSX.utils.aoa_to_sheet(filas);
+    hoja['!cols'] = encabezados.map((_, i) => ({ wch: i === 0 ? 24 : 40 }));
+    hoja['!autofilter'] = {
+      ref: XLSX.utils.encode_range({
+        s: { r: 0, c: 0 },
+        e: { r: filas.length - 1, c: encabezados.length - 1 }
+      })
+    };
+    const libro = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(libro, hoja, 'Inventario');
+    XLSX.writeFile(libro, 'inventario_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+  }
+  $('exportarExcel').addEventListener('click', () => {
+    const estado = $('excelMsg');
+    try {
+      exportarExcel();
+      estado.textContent = 'Archivo Excel generado.';
+      estado.style.color = 'var(--ok)';
+    } catch (err) {
+      estado.textContent = 'No se pudo exportar a Excel: ' + (err.message || err);
+      estado.style.color = 'var(--pel-fg)';
+    }
+  });
+
+  $('guardar').addEventListener('click', async () => {
+    const camposExcel = [...document.querySelectorAll('.campoTxt')].map(t => t.value.trim());
+    const partes = camposExcel.filter(Boolean);
     if (!partes.length) { msg('No hay nada para guardar.', 'err'); return; }
+    try {
+      guardarRegistroExcel(fotoFile && fotoFile.name ? fotoFile.name : 'Imagen ' + (leerRegistrosExcel().length + 1), camposExcel);
+    } catch (err) {
+      msg(err.message || err, 'err');
+      $('excelMsg').textContent = err.message || err;
+      $('excelMsg').style.color = 'var(--pel-fg)';
+      return;
+    }
     const bloque = partes.join('\n\n');
     lista.value = (lista.value.trim() ? lista.value.replace(/\s+$/, '') + '\n\n' : '') + bloque + '\n';
     safe.set(LS.lista, lista.value); actualizarCuenta();
     $('resultado').hidden = true;
+    if (await avanzarLote(true)) return;
     lista.scrollTop = lista.scrollHeight;
     $('cuenta').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
@@ -873,8 +1168,20 @@
     } catch (_) {}
   });
   $('vaciar').addEventListener('click', () => {
-    if (lista.value.trim() && confirm('¿Borrar toda la lista? (Descarga o copia antes si la necesitas)')) {
+    const hayRegistrosExcel = safe.get(LS.excelRegistros);
+    if ((lista.value.trim() || (hayRegistrosExcel && hayRegistrosExcel !== '[]')) &&
+        confirm('¿Borrar la lista y los datos guardados para Excel? Descarga o copia antes si los necesitas.')) {
       lista.value = ''; safe.set(LS.lista, ''); actualizarCuenta();
+      try {
+        localStorage.removeItem(LS.excelRegistros);
+        localStorage.removeItem(LS.excelAnterior);
+        localStorage.removeItem(LS.excelInicializado);
+        $('excelMsg').textContent = 'Lista y datos para Excel borrados.';
+        $('excelMsg').style.color = 'var(--muted)';
+      } catch (err) {
+        $('excelMsg').textContent = 'Se vació la lista, pero no se pudieron borrar los datos de Excel: ' + (err.message || err);
+        $('excelMsg').style.color = 'var(--pel-fg)';
+      }
     }
   });
 
