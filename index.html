@@ -91,6 +91,9 @@
   #edLeer { flex:2 !important; background:#1b8a4b; font-size:16px !important; }
   .campoTxt { width:100%; }
   .cropImg { display:none; max-width:100%; max-height:90px; border:1px solid var(--borde); border-radius:8px; margin-bottom:6px; background:#fff; }
+  .alternativasOcr { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 8px; }
+  .alternativasOcr button { background:#2a3542; color:#fff; font-size:12px; padding:7px 9px; }
+  .alternativasOcr button[aria-pressed="true"] { background:#1f5aa6; outline:2px solid #78b9ff; }
   small { color:var(--muted); }
   #cuenta { font-size:13px; color:var(--muted); margin-top:6px; }
   details summary { cursor:pointer; font-weight:600; color:var(--titulo); }
@@ -181,7 +184,7 @@
     <progress id="prog" max="1" value="0"></progress>
     <div id="msg"></div>
     <div id="campos"></div>
-    <details style="margin-bottom:10px"><summary style="font-size:13px">Ver todo el texto que leyó</summary>
+    <details style="margin-bottom:10px"><summary style="font-size:13px">Comparar las lecturas del OCR</summary>
       <textarea id="crudo" rows="6" readonly style="margin-top:6px;font-size:12px"></textarea></details>
     <div class="fila">
       <button id="guardar" disabled>➕ Guardar en la lista</button>
@@ -432,7 +435,7 @@
   });
 
   // ---------- Campos de resultado (uno por recuadro) ----------
-  function mostrarCampos(textos, crops, etiquetas) {
+  function mostrarCampos(textos, crops, etiquetas, alternativas) {
     const cont = $('campos'); cont.innerHTML = '';
     textos.forEach((t, i) => {
       const d = document.createElement('div'); d.className = 'campo';
@@ -440,6 +443,21 @@
       if (crops && crops[i]) { const im = document.createElement('img'); im.className = 'cropImg'; im.style.display = 'block'; im.src = crops[i]; d.appendChild(im); }
       const ta = document.createElement('textarea'); ta.className = 'campoTxt';
       ta.rows = Math.min(8, Math.max(2, Math.ceil(t.length / 30))); ta.value = t; d.appendChild(ta);
+      if (alternativas && alternativas[i] && alternativas[i].length > 1) {
+        const grupo = document.createElement('div'); grupo.className = 'alternativasOcr';
+        grupo.setAttribute('role', 'group'); grupo.setAttribute('aria-label', 'Lecturas alternativas del recuadro ' + (i + 1));
+        alternativas[i].forEach(opcion => {
+          const boton = document.createElement('button'); boton.type = 'button'; boton.textContent = opcion.etiqueta;
+          boton.setAttribute('aria-pressed', opcion.seleccionada ? 'true' : 'false');
+          boton.addEventListener('click', () => {
+            ta.value = opcion.texto;
+            ta.rows = Math.min(8, Math.max(2, Math.ceil(ta.value.length / 30)));
+            grupo.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === boton ? 'true' : 'false'));
+          });
+          grupo.appendChild(boton);
+        });
+        d.appendChild(grupo);
+      }
       cont.appendChild(d);
     });
   }
@@ -749,6 +767,11 @@
         dark[y * w + x] = g[y * w + x] < (sum / area) * (1 - c) ? 1 : 0;
       }
     }
+    for (let y = 0; y < h; y++) {
+      let oscuros = 0;
+      for (let x = 0; x < w; x++) oscuros += dark[y * w + x];
+      if (oscuros > w * 0.72) dark.fill(0, y * w, (y + 1) * w);
+    }
     // componentes conectados: quitar motas y líneas largas y finas (bordes de la tabla)
     const lab = new Int32Array(n), stack = new Int32Array(n), borrar = [0];
     let nl = 0;
@@ -791,7 +814,7 @@
   $('edGirar').addEventListener('click', girarFoto);
 
   // recorta la zona marcada de la foto ORIGINAL (máxima calidad) y la prepara para leer
-  function recortar(c) {
+  function recortar(c, binarizada) {
     const { W, H } = dimsFoto();
     const sx = Math.max(0, Math.floor(c.x * W)), sy = Math.max(0, Math.floor(c.y * H));
     const sw = Math.max(8, Math.min(W - sx, Math.ceil(c.w * W))), sh = Math.max(8, Math.min(H - sy, Math.ceil(c.h * H)));
@@ -801,27 +824,43 @@
     const x0 = c0.getContext('2d', { willReadFrequently: true });
     x0.imageSmoothingQuality = 'high';
     x0.drawImage(fotoBmp, sx, sy, sw, sh, 0, 0, cw, ch);
-    binarizar(c0, 0.15);
+    if (binarizada) binarizar(c0, 0.15);
+    else mejorar(c0);
     const pad = 24, cv = document.createElement('canvas');
     cv.width = cw + pad * 2; cv.height = ch + pad * 2;
     const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.drawImage(c0, pad, pad);
     return cv;
   }
+  function recortarLinea(cv, bbox) {
+    const alto = Math.max(1, bbox.y1 - bbox.y0);
+    const padX = Math.max(12, Math.round(alto * 0.2)), padY = Math.max(3, Math.round(alto * 0.05));
+    const x0 = Math.max(0, Math.floor(bbox.x0 - padX)), y0 = Math.max(0, Math.floor(bbox.y0 - padY));
+    const x1 = Math.min(cv.width, Math.ceil(bbox.x1 + padX)), y1 = Math.min(cv.height, Math.ceil(bbox.y1 + padY));
+    const sw = Math.max(1, x1 - x0), sh = Math.max(1, y1 - y0), borde = 16;
+    const linea = document.createElement('canvas'); linea.width = sw + borde * 2; linea.height = sh + borde * 2;
+    const ctx = linea.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, linea.width, linea.height);
+    ctx.drawImage(cv, x0, y0, sw, sh, borde, borde, sw, sh);
+    return linea;
+  }
   const limpiarTexto = t => (t || '').replace(/[|\[\]{}<>_~]+/g, ' ')
     .split(/\s+/).map(w => w.replace(/^['"“”`´.,;:]+(?=[A-Za-z0-9ÁÉÍÓÚÑáéíóúñ(])/, '')).join(' ')
     .replace(/(\s+[-—–.,;:'"“”]+)+\s*$/, '').replace(/\s+/g, ' ').trim();
-  // arma el texto descartando líneas y palabras de baja confianza (ruido del papel o de los bordes)
-  function textoPorConfianza(data) {
+  function lineasOCR(data) {
     const lineas = [];
-    (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => { if ((l.words || []).length) lineas.push(l); })));
+    (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => {
+      if ((l.words || []).length && l.bbox) lineas.push(l);
+    })));
+    return lineas;
+  }
+  // conserva las líneas completas y descarta solo palabras cortas de baja confianza
+  function textoPorConfianza(data) {
+    const lineas = lineasOCR(data);
     if (!lineas.length) return limpiarTexto(data.text);
     const out = [];
     for (const l of lineas) {
       const ws = l.words.filter(w => w.text && w.text.trim());
       if (!ws.length) continue;
-      const mc = ws.reduce((s, w) => s + w.confidence, 0) / ws.length;
-      if (mc < 50 && lineas.length > 1) continue;
       const keep = ws.filter(w => !(w.confidence < 35 && (w.text.trim().length <= 3 || !/[A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]/.test(w.text))));
       if (keep.length) out.push(keep.sort((a, b) => a.bbox.x0 - b.bbox.x0).map(w => w.text.trim()).join(' '));
     }
@@ -846,58 +885,172 @@
     $('resultado').scrollIntoView({ behavior: 'smooth' });
     try {
       msg('Preparando lo marcado…');
-      const crops = validas.map(recortar);
-      const miniaturas = crops.map(cv => cv.toDataURL('image/jpeg', 0.8));
+      const crops = validas.map(c => ({
+        gris: recortar(c, false),
+        binarizada: recortar(c, true)
+      }));
+      const miniaturas = crops.map(c => c.gris.toDataURL('image/jpeg', 0.8));
       let etiqueta = 'Cargando el motor de lectura…'; msg(etiqueta);
       const w = await getWorker(m => { msg(etiqueta + ' ' + Math.round(m.progress * 100) + '%'); pr.value = m.progress; });
       await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
       const giros = [];
-      const leer = async (cv, i) => {
-        etiqueta = 'Leyendo el recuadro ' + (i + 1) + ' de ' + crops.length + '…'; msg(etiqueta);
-        const intento = async (img, psm) => {
+      const leer = async (variantes, i) => {
+        etiqueta = 'Comparando el recuadro ' + (i + 1) + ' de ' + crops.length + '…'; msg(etiqueta);
+        const intento = async (img, psm, variante) => {
           await w.setParameters({ tessedit_pageseg_mode: psm });
           const { data } = await w.recognize(img, {}, { text: true, blocks: true });
-          return { t: textoPorConfianza(data), conf: data.confidence || 0 };
+          const filtrado = textoPorConfianza(data);
+          const crudo = data.text || '';
+          return {
+            t: filtrado || limpiarTexto(crudo),
+            filtrado,
+            crudo,
+            conf: data.confidence || 0,
+            variante,
+            imagen: img,
+            data,
+            psm,
+            modo: psm === '11' ? 'disperso' : 'bloque'
+          };
         };
-        let mejor = await intento(cv, '6');
-        if (!mejor.t || mejor.conf < 60) {   // reintento: modo "una sola línea" (suele limpiar el ruido en recuadros bajos)
-          const otro = await intento(cv, '7');
-          if (otro.t && (!mejor.t || otro.conf > mejor.conf)) mejor = otro;
+        const leerVariante = async (imagen, nombre) => {
+          let mejor = await intento(imagen, '6', nombre);
+          let porLineas = null;
+          const lineas = lineasOCR(mejor.data);
+          if (lineas.length > 1 && lineas.length <= 10 &&
+            (mejor.conf < 80 || mejor.crudo.replace(/\s+/g, ' ').trim() !== mejor.filtrado.replace(/\s+/g, ' ').trim())) {
+            const lecturasLinea = [];
+            for (const linea of lineas) {
+              const lectura = await intento(recortarLinea(imagen, linea.bbox), '7', nombre);
+              if (lectura.t) lecturasLinea.push(lectura);
+            }
+            if (lecturasLinea.length === lineas.length) {
+              const texto = lecturasLinea.map(lectura => limpiarTexto(lectura.crudo)).filter(Boolean).join(' ');
+              const filtradoLineas = lecturasLinea.map(lectura => lectura.filtrado).filter(Boolean).join(' ');
+              const confianza = lecturasLinea.reduce((s, lectura) => s + lectura.conf, 0) / lecturasLinea.length;
+              porLineas = { texto, filtrado: filtradoLineas, confianza };
+              if (texto && confianza >= Math.max(50, mejor.conf - 15)) {
+                mejor = { ...mejor, t: filtradoLineas || texto, confBloque: mejor.conf, conf: confianza, modo: 'lineas' };
+              }
+            }
+          }
+          if (!mejor.t || mejor.conf < 60) {
+            const otro = await intento(imagen, '7', nombre);
+            if (otro.t && (!mejor.t || otro.conf > mejor.conf)) mejor = otro;
+          }
+          if (porLineas) mejor.porLineas = porLineas;
+          return mejor;
+        };
+        const resultados = [];
+        resultados.push(await leerVariante(variantes.gris, 'Escala de grises'));
+        resultados.push(await leerVariante(variantes.binarizada, 'Binarizada'));
+        if (lineasOCR(resultados[0].data).length > 1) {
+          const dispersa = await intento(variantes.gris, '11', 'Escala de grises · texto disperso');
+          if (dispersa.t) resultados.push(dispersa);
         }
+        let mejor = resultados[0];
+        if (!mejor.t && resultados[1].t) mejor = resultados[1];
+        else if (resultados[1].t && resultados[1].conf > mejor.conf) mejor = resultados[1];
         let giro = 0;
-        if ((!mejor.t || mejor.conf < 60) && cv.height > cv.width * 1.15) {
+        let lecturaRotada = null;
+        if ((!mejor.t || mejor.conf < 60) && mejor.imagen.height > mejor.imagen.width * 1.15) {
           etiqueta = 'Probando girar el recuadro ' + (i + 1) + '…'; msg(etiqueta);
           const original = mejor;
           let candidato = null, giroCandidato = 0;
           for (const g of [90, -90]) {
-            const r = await intento(rotar(cv, g), '6');
+            const r = await intento(rotar(mejor.imagen, g), '6', mejor.variante + ' girada');
             if (r.t && r.conf >= Math.max(60, original.conf + 15) && (!candidato || r.conf > candidato.conf)) {
               candidato = r;
               giroCandidato = g;
             }
           }
-          if (candidato) { mejor = candidato; giro = giroCandidato; }
+          if (candidato) { mejor = candidato; lecturaRotada = candidato; giro = giroCandidato; }
         }
         if (giro) giros.push(i + 1);
         await w.setParameters({ tessedit_pageseg_mode: '6' });
-        return { texto: mejor.t, confianza: mejor.conf };
+        return { texto: mejor.t, confianza: mejor.conf, variantes: resultados, rotada: lecturaRotada, modo: mejor.modo, variante: mejor.variante };
       };
       const lecturas = [];
       for (let i = 0; i < crops.length; i++) lecturas.push(await leer(crops[i], i));
       await w.setParameters({ tessedit_pageseg_mode: '3' });
       const textos = lecturas.map(lectura => lectura.texto);
-      $('crudo').value = textos.map((t, i) => 'RECUADRO ' + (i + 1) + ':\n' + t).join('\n\n');
-      const finales = textos.map(t => formatear($('optEti').checked ? quitarEtiqueta(t) : t, true));
-      mostrarCampos(finales, miniaturas);
+      $('crudo').value = lecturas.map((lectura, i) => {
+        const comparaciones = lectura.variantes.map(variante => {
+          let detalle = variante.variante + ' (' + Math.round(variante.conf) + '% confianza):\n' +
+          'OCR original:\n' + variante.crudo.trim() + '\n' +
+          'Con filtro:\n' + variante.filtrado;
+          if (variante.porLineas) {
+            detalle += '\n\nOCR por líneas (' + Math.round(variante.porLineas.confianza) + '% confianza):\n' +
+              variante.porLineas.texto + '\nCon filtro:\n' + variante.porLineas.filtrado;
+          }
+          return detalle;
+        });
+        if (lectura.rotada) {
+          comparaciones.push(lectura.rotada.variante + ' (' + Math.round(lectura.rotada.conf) + '% confianza):\n' +
+            'OCR original:\n' + lectura.rotada.crudo.trim() + '\n' +
+            'Con filtro:\n' + lectura.rotada.filtrado);
+        }
+        return 'RECUADRO ' + (i + 1) + ':\n' + comparaciones.join('\n\n');
+      }).join('\n\n--------------------\n\n');
+      const formatoFinal = t => formatear($('optEti').checked ? quitarEtiqueta(t) : t, true);
+      const finales = textos.map(formatoFinal);
+      const alternativas = lecturas.map(lectura => {
+        const opciones = [];
+        lectura.variantes.forEach((variante, indice) => {
+          const textoBloque = variante.filtrado || limpiarTexto(variante.crudo);
+          const confianzaBloque = variante.confBloque == null ? variante.conf : variante.confBloque;
+          if (textoBloque) {
+            opciones.push({
+              etiqueta: variante.modo === 'disperso'
+                ? 'Texto disperso (' + Math.round(variante.conf) + '%)'
+                : variante.variante + ' · PSM ' + variante.psm + ' (' + Math.round(confianzaBloque) + '%)',
+              texto: formatoFinal(textoBloque),
+              seleccionada: lectura.variante === variante.variante && lectura.modo === variante.modo && variante.modo !== 'lineas'
+            });
+          }
+          if (variante.porLineas) {
+            const textoLineas = variante.porLineas.filtrado || variante.porLineas.texto;
+            if (textoLineas) {
+              opciones.push({
+                etiqueta: variante.variante + ' · por líneas (' + Math.round(variante.porLineas.confianza) + '%)',
+                texto: formatoFinal(textoLineas),
+                seleccionada: lectura.variante === variante.variante && lectura.modo === 'lineas'
+              });
+            }
+          }
+        });
+        if (lectura.rotada) {
+          const textoRotado = lectura.rotada.filtrado || limpiarTexto(lectura.rotada.crudo);
+          if (textoRotado) {
+            opciones.push({
+              etiqueta: lectura.rotada.variante + ' (' + Math.round(lectura.rotada.conf) + '%)',
+              texto: formatoFinal(textoRotado),
+              seleccionada: lectura.variante === lectura.rotada.variante
+            });
+          }
+        }
+        return opciones;
+      });
+      mostrarCampos(finales, miniaturas, null, alternativas);
       const vacios = textos.map((t, i) => (t ? 0 : i + 1)).filter(Boolean);
-      if (vacios.length) msg('No pude leer el recuadro ' + vacios.join(', ') + '. Pulsa «Volver a marcar» y ajústalo, o escribe a mano.', 'aviso');
-      else {
-        const avisos = [];
-        if (giros.length) avisos.push('Se giró automáticamente el recuadro ' + giros.join(', ') + '.');
-        const bajaConfianza = lecturas.map((lectura, i) => lectura.confianza < 60 ? i + 1 : 0).filter(Boolean);
-        if (bajaConfianza.length) avisos.push('Confianza OCR baja en el recuadro ' + bajaConfianza.join(', ') + '; verifica ese texto antes de guardarlo.');
-        msg('Listo. Revisa el texto y guarda.' + (avisos.length ? ' ' + avisos.join(' ') : ''), avisos.length ? 'aviso' : '');
-      }
+      const avisos = [];
+      if (vacios.length) avisos.push('No pude leer el recuadro ' + vacios.join(', ') + '. Pulsa «Volver a marcar» y ajústalo, o escribe a mano.');
+      if (giros.length) avisos.push('Se giró automáticamente el recuadro ' + giros.join(', ') + '.');
+      const bajaConfianza = lecturas.map((lectura, i) => lectura.confianza < 60 ? i + 1 : 0).filter(Boolean);
+      if (bajaConfianza.length) avisos.push('Confianza OCR baja en el recuadro ' + bajaConfianza.join(', ') + '; verifica ese texto antes de guardarlo.');
+      const porLineas = lecturas.map((lectura, i) => lectura.modo === 'lineas' ? i + 1 : 0).filter(Boolean);
+      if (porLineas.length) avisos.push('Se priorizó la lectura por líneas en el recuadro ' + porLineas.join(', ') + '. Verifica el resultado.');
+      const discrepancias = lecturas.map((lectura, i) => {
+        const [gris, binarizada] = lectura.variantes;
+        return gris.t.replace(/\s+/g, ' ').trim() !== binarizada.t.replace(/\s+/g, ' ').trim() ? i + 1 : 0;
+      }).filter(Boolean);
+      if (discrepancias.length) avisos.push('Las lecturas gris y binarizada discrepan en el recuadro ' + discrepancias.join(', ') + '. Compara ambas antes de guardar.');
+      const filtradoDifiere = lecturas.map((lectura, i) => lectura.variantes.some(variante =>
+        variante.crudo.replace(/\s+/g, ' ').trim() !== variante.filtrado.replace(/\s+/g, ' ').trim() ||
+        (variante.porLineas && variante.porLineas.texto.replace(/\s+/g, ' ').trim() !== variante.porLineas.filtrado.replace(/\s+/g, ' ').trim())
+      ) ? i + 1 : 0).filter(Boolean);
+      if (filtradoDifiere.length) avisos.push('El filtro de confianza quitó o cambió texto en el recuadro ' + filtradoDifiere.join(', ') + '. Revisa «Comparar las lecturas del OCR».');
+      msg(avisos.length ? avisos.join(' ') : 'Listo. Revisa el texto y guarda.', avisos.length ? 'aviso' : '');
       $('guardar').disabled = false;
     } catch (err) {
       msg('Error: ' + (err && err.message ? err.message : err), 'err');
