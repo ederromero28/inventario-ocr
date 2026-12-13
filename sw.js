@@ -1,8 +1,11 @@
 // Service worker: guarda la app y los archivos del OCR para que funcionen sin internet.
-const CACHE = 'inventario-ocr-v15';
-const SHELL = ['./', './index.html', './parser.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './version.json'];
+const CACHE = 'inventario-ocr-v16';
+const SHELL = ['./', './index.html', './parser.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './version.json', './Plantilla_Inventario.xlsx'];
 const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 const XLSX = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+const JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+const PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -10,6 +13,9 @@ self.addEventListener('install', e => {
     await Promise.all(SHELL.map(u => c.add(u).catch(() => {})));
     try { await c.put(TESS, await fetch(new Request(TESS, { mode: 'no-cors' }))); } catch (_) {}
     try { await c.put(XLSX, await fetch(new Request(XLSX, { mode: 'no-cors' }))); } catch (_) {}
+    try { await c.put(JSZIP, await fetch(new Request(JSZIP, { mode: 'no-cors' }))); } catch (_) {}
+    try { await c.put(PDFJS, await fetch(new Request(PDFJS, { mode: 'no-cors' }))); } catch (_) {}
+    try { await c.put(PDFJS_WORKER, await fetch(new Request(PDFJS_WORKER, { mode: 'no-cors' }))); } catch (_) {}
     self.skipWaiting();
   })());
 });

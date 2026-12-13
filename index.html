@@ -33,8 +33,36 @@
   label.chk { display:flex; align-items:center; gap:8px; font-size:14px; margin:6px 0; }
   input[type=text], textarea { width:100%; font:inherit; font-size:15px; padding:10px; border:1px solid var(--borde); border-radius:10px; background:var(--campo); color:var(--texto); }
   textarea { resize:vertical; }
-  .campo { margin-bottom:10px; } .campo > span { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
-  #prev { width:100%; max-height:55vh; object-fit:contain; background:var(--prev-bg); border-radius:10px; display:none; margin-bottom:4px; cursor:zoom-in; }
+  .campo { margin-bottom:12px; padding:11px; border:1px solid var(--borde); border-left:4px solid #e53935; border-radius:12px; background:var(--campo); }
+  .campoCabecera { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .campoResaltar { display:flex; align-items:center; gap:8px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--texto); text-align:left; }
+  button.campoResaltar { cursor:pointer; }
+  button.campoResaltar[aria-pressed="true"] { outline:2px solid #e53935; outline-offset:3px; }
+  .campoBadge { display:inline-flex; align-items:center; justify-content:center; flex:none; width:30px; height:30px; border-radius:50%; background:#e53935; color:#fff; font-size:15px; font-weight:800; }
+  .campoTitulo { font-size:15px; font-weight:800; color:var(--texto); }
+  .campoDestinoResumen { margin-left:auto; padding:6px 9px; border-radius:8px; background:var(--sec-bg); color:var(--sec-fg); font-size:12px; font-weight:700; }
+  .campoDestinoResumen.subcampo { background:#e8f5e9; color:#1b5e20; }
+  html[data-tema="noche"] .campoDestinoResumen.subcampo { background:#193322; color:#a5d6a7; }
+  .campoGrupoLabel { display:block; font-size:12px; color:var(--muted); margin:6px 0; font-weight:600; }
+  .campoGrupo { display:block; width:100%; margin-top:4px; padding:9px; border:1px solid var(--borde); border-radius:8px; background:var(--campo); color:var(--texto); font:inherit; font-size:14px; }
+  #excelPreview { margin:12px 0; padding:12px; border:1px solid var(--borde); border-radius:12px; background:var(--prev-bg); }
+  #excelPreview h3 { margin:0 0 4px; color:var(--titulo); font-size:14px; }
+  #excelPreview p { margin:0 0 8px; color:var(--muted); font-size:12px; }
+  .excelPreviewTablaWrap { overflow-x:auto; }
+  #excelPreview table { width:100%; min-width:340px; border-collapse:collapse; table-layout:fixed; font-size:12px; }
+  #excelPreview th, #excelPreview td { padding:7px; border:1px solid var(--borde); text-align:left; vertical-align:top; overflow-wrap:anywhere; white-space:pre-wrap; }
+  #excelPreview th { background:var(--sec-bg); color:var(--sec-fg); }
+  #excelPreview th:first-child, #excelPreview td:first-child { width:56px; }
+  #excelPreview td { max-height:120px; }
+  #excelPreviewAviso { display:block; margin-top:8px; color:var(--warn); }
+  #excelPreviewAviso[hidden] { display:none; }
+  #prevWrap { position:relative; width:100%; max-height:55vh; display:none; margin-bottom:4px; background:var(--prev-bg); border-radius:10px; overflow:hidden; }
+  #prev { width:100%; max-height:55vh; object-fit:contain; border-radius:10px; display:none; cursor:zoom-in; }
+  #prevOverlay { position:absolute; inset:0; pointer-events:none; }
+  .resultadoCaja { position:absolute; box-sizing:border-box; border:2px solid #8bc34a; background:rgba(139,195,74,.12); transform-origin:center; }
+  .resultadoCaja.act { z-index:1; border:3px solid #e53935; background:rgba(229,57,53,.18); box-shadow:0 0 0 2px #fff,0 0 14px #e53935b3; }
+  .resultadoCaja span { position:absolute; top:-1px; left:-1px; padding:1px 5px; background:#8bc34a; color:#17220d; font-size:12px; font-weight:800; line-height:1.3; }
+  .resultadoCaja.act span { background:#e53935; color:#fff; }
   #prevHint { display:none; font-size:12px; color:var(--muted); margin-bottom:10px; }
   #visor { position:fixed; inset:0; background:#000e; z-index:30; display:flex; flex-direction:column; }
   #visor[hidden] { display:none; }
@@ -72,17 +100,23 @@
   #loteNav { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; background:#101820; }
   #loteNav[hidden] { display:none; }
   #loteNav button { min-width:110px; padding:9px 12px; }
+  #loteCentro { display:flex; flex:1; flex-direction:column; align-items:center; gap:4px; min-width:0; }
   #lotePos { color:#fff; font-size:13px; text-align:center; }
+  #loteIncluir { min-width:0 !important; padding:5px 8px; font-size:12px; }
+  #loteIncluir[hidden] { display:none; }
+  #loteIncluir.incluida { background:#1b8a4b; color:#fff; }
   #edScroll { flex:1; overflow:auto; display:flex; background:#1b242e; min-height:0; -webkit-overflow-scrolling:touch; }
   #edWrap { position:relative; margin:auto; flex:none; user-select:none; -webkit-user-select:none; }
   #edImg { display:block; width:100%; height:100%; pointer-events:none; -webkit-user-drag:none; }
-  .caja { position:absolute; border:2px solid #e53935; background:rgba(229,57,53,.13); box-sizing:border-box; pointer-events:none; }
-  .caja.act { border-width:4px; background:rgba(229,57,53,.18); box-shadow:0 0 0 1px #fff8; }
-  .caja b { position:absolute; left:0; top:0; background:#e53935; color:#fff; font-size:11px; padding:1px 5px; white-space:nowrap; }
+  .caja { position:absolute; border:2px solid #8bc34a; background:rgba(139,195,74,.22); box-sizing:border-box; pointer-events:none; }
+  .caja.act { border:4px solid #e53935; background:rgba(229,57,53,.18); box-shadow:0 0 0 1px #fff8; }
+  .caja b { position:absolute; left:0; top:0; background:#8bc34a; color:#17220d; font-size:11px; padding:1px 5px; white-space:nowrap; }
+  .caja.act b { background:#e53935; color:#fff; }
   .caja i { position:absolute; width:22px; height:22px; background:#fff; border:3px solid #e53935; border-radius:50%; display:none; }
   .caja.act i { display:block; }
   .caja i.tl { left:-12px; top:-12px; } .caja i.tr { right:-12px; top:-12px; }
   .caja i.bl { left:-12px; bottom:-12px; } .caja i.br { right:-12px; bottom:-12px; }
+  .caja i.rot { left:50%; top:-31px; transform:translateX(-50%); background:#ffd54f; cursor:grab; }
   #edBar, #edBar2 { display:flex; gap:8px; padding:8px 10px; background:#000; }
   #edBar2 { padding-bottom:calc(10px + var(--badge) + env(safe-area-inset-bottom)); }
   #edBar button, #edBar2 button { flex:1; padding:12px 4px; font-size:14px; }
@@ -105,7 +139,7 @@
 </head>
 <body>
 <header>
-  <h1>Inventario OCR<span id="ver">v15</span></h1>
+  <h1>Inventario OCR<span id="ver">v16</span></h1>
   <div class="hder"><button id="tema" title="Modo noche / día">🌙</button><span id="estado">Revisando…</span></div>
 </header>
 
@@ -114,7 +148,10 @@
   <div id="edHint"></div>
   <div id="loteNav" hidden>
     <button class="sec" id="loteAnterior" type="button">◀ Anterior</button>
-    <span id="lotePos"></span>
+    <div id="loteCentro">
+      <span id="lotePos"></span>
+      <button class="sec" id="loteIncluir" type="button" hidden>＋ Incluir página</button>
+    </div>
     <button class="sec" id="loteSiguiente" type="button">Siguiente ▶</button>
   </div>
   <div id="edScroll">
@@ -131,6 +168,7 @@
   </div>
   <div id="edBar2">
     <button class="sec" id="edCancelar">Cancelar</button>
+    <button class="sec" id="edDescartarImagen" type="button" hidden>🗑 Descartar imagen</button>
     <button class="sec" id="edAuto">🤖 Auto</button>
     <button id="edLeer">✅ Leer lo marcado</button>
   </div>
@@ -165,25 +203,49 @@
     <div class="fila" style="margin-top:10px">
       <label class="btn sec" for="gal">🖼️ Elegir una imagen</label>
       <input id="gal" type="file" accept="image/*" hidden>
-      <label class="btn sec" for="galLote">🖼️ Elegir varias (máx. 10)</label>
+      <label class="btn sec" for="galLote">🖼️ Elegir varias imágenes</label>
       <input id="galLote" type="file" accept="image/*" multiple hidden>
+      <label class="btn sec" for="pdfFile">📄 Subir PDF</label>
+      <input id="pdfFile" type="file" accept=".pdf,application/pdf" hidden>
     </div>
+    <div class="fila" style="margin-top:8px">
+      <label class="btn sec" for="txtFile">📥 Subir archivo .txt</label>
+      <input id="txtFile" type="file" accept=".txt,text/plain" hidden>
+    </div>
+    <small id="txtEstado" role="status" aria-live="polite" hidden></small>
     <small>En el lote, marca cada foto con las flechas y pulsa «Leer lote» al terminar.</small>
+    <small>Al avanzar, los cuadros se copian al siguiente elemento aún no revisado; los anteriores conservan sus ajustes.</small>
+    <small>Durante la revisión puedes descartar la imagen o página actual; el contador se actualizará.</small>
+    <small>En un PDF, solo se leerán las páginas incluidas explícitamente. Los cuadros heredados no incluyen automáticamente las páginas siguientes.</small>
     <small id="loteEstado" role="status" aria-live="polite" hidden></small>
     <label class="chk"><input type="checkbox" id="optMay" checked> Convertir a MAYÚSCULAS</label>
     <label class="chk"><input type="checkbox" id="optTil"> Quitar tildes (Á→A)</label>
     <label class="chk"><input type="checkbox" id="optBadge" checked> Dejar espacio abajo para el cartel «Powered by Netlify»</label>
-    <label class="chk"><input type="checkbox" id="optEti"> Quitar la etiqueta del inicio («Nombre:», «Descripción:»)</label>
     <small>Después de la foto, dibujas recuadros rojos sobre lo que quieras extraer: el 1.º será el campo 1, el 2.º el campo 2, y así.</small>
   </section>
 
   <section id="resultado" hidden>
     <h2 id="resultadoTitulo">Texto leído (puedes corregirlo)</h2>
-    <img id="prev" alt="Vista previa">
+    <div id="prevWrap">
+      <img id="prev" alt="Vista previa">
+      <div id="prevOverlay" aria-hidden="true"></div>
+    </div>
     <div id="prevHint">🔍 Toca la imagen para verla en su tamaño original</div>
     <progress id="prog" max="1" value="0"></progress>
     <div id="msg"></div>
+    <small id="campoGrupoAyuda" hidden>El número de cada tarjeta coincide con el recuadro de la imagen. El destino de Excel aparece destacado en su encabezado. Si hay varias filas del mismo dato, asígnalas al mismo campo para unirlas con « / ».</small>
     <div id="campos"></div>
+    <div id="excelPreview" hidden aria-labelledby="excelPreviewTitulo">
+      <h3 id="excelPreviewTitulo">Vista previa · Excel con plantilla</h3>
+      <p>Hoja Documento. El número de ITEM se asignará al guardar; los subcampos se unen con « / ».</p>
+      <div class="excelPreviewTablaWrap">
+        <table>
+          <thead><tr><th scope="col">ITEM</th><th scope="col">H</th><th scope="col">I</th><th scope="col">J</th></tr></thead>
+          <tbody><tr><td id="excelPreviewItem"></td><td id="excelPreviewH"></td><td id="excelPreviewI"></td><td id="excelPreviewJ"></td></tr></tbody>
+        </table>
+      </div>
+      <small id="excelPreviewAviso" hidden></small>
+    </div>
     <details style="margin-bottom:10px"><summary style="font-size:13px">Comparar las lecturas del OCR</summary>
       <textarea id="crudo" rows="6" readonly style="margin-top:6px;font-size:12px"></textarea></details>
     <div class="fila">
@@ -196,15 +258,18 @@
   <section>
     <h2>Archivo de texto acumulado</h2>
     <textarea id="lista" rows="10" placeholder="Aquí se irán guardando los registros…"></textarea>
+    <label class="chk"><input type="radio" name="textoExportacion" id="exportarMayusculas"> Convertir el texto de la lista a MAYÚSCULAS al exportar</label>
+    <label class="chk"><input type="radio" name="textoExportacion" id="exportarOriginal" checked> Conservar el texto original al exportar</label>
+    <small>Esta opción cambia solo el archivo Excel; no modifica el texto que ves aquí ni las opciones del OCR por imagen.</small>
     <div id="cuenta"></div>
     <div class="fila" style="margin-top:10px">
       <button id="copiar">📋 Copiar todo</button>
-      <button id="bajar">⬇️ Descargar .txt</button>
-      <button class="sec" id="exportarExcel">📊 Exportar Excel</button>
+      <button class="sec" id="exportarExcel">📊 Excel con plantilla</button>
+      <button class="sec" id="exportarExcelSimple">📄 Excel sin plantilla</button>
       <button class="sec" id="compartir">📤 Compartir</button>
       <button class="peligro" id="vaciar">🗑️ Vaciar</button>
     </div>
-    <small>En Excel, cada imagen será una fila; las columnas se nombran COLUMNA_1, COLUMNA_2, etc., según los recuadros extraídos.</small>
+    <small>Con plantilla (solo hoja Documento): los bloques de 2 líneas van a H/J; los de 3 líneas, a H/I/J. ITEM se numera desde 1. Sin plantilla: cada línea va en COLUMNA_1, COLUMNA_2, etc.</small>
     <div id="excelMsg" role="status" aria-live="polite" style="font-size:13px;margin-top:8px;color:var(--muted)"></div>
   </section>
 
@@ -224,10 +289,15 @@
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="parser.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  }
   const LS = {
     lista: 'inv_lista',
     listo: 'inv_listo',
@@ -368,8 +438,9 @@
   async function procesar(file) {   // lectura 100 % automática (sin marcar)
     if (!file) return;
     $('resultado').hidden = false; $('guardar').disabled = true;
-    $('campos').innerHTML = ''; $('crudo').value = '';
-    const pv = $('prev'); pv.src = urlFoto = URL.createObjectURL(file); pv.style.display = 'block'; $('prevHint').style.display = 'block';
+    $('campos').innerHTML = ''; $('excelPreview').hidden = true; $('crudo').value = '';
+    const pv = $('prev'); pv.src = urlFoto = URL.createObjectURL(file); pv.style.display = 'block';
+    $('prevWrap').style.display = 'block'; $('prevOverlay').innerHTML = ''; $('prevHint').style.display = 'block';
     const pr = $('prog'); pr.style.display = 'block'; pr.value = 0;
     $('resultado').scrollIntoView({ behavior: 'smooth' });
     try {
@@ -447,14 +518,129 @@
   });
 
   // ---------- Campos de resultado (uno por recuadro) ----------
-  function mostrarCampos(textos, crops, etiquetas, alternativas) {
-    const cont = $('campos'); cont.innerHTML = '';
+  function camposAgrupadosExcelActuales() {
+    const campos = [...document.querySelectorAll('.campoTxt')].map(texto => texto.value.trim());
+    const raices = [...document.querySelectorAll('.campoGrupo')].map((select, i) =>
+      Number(select.value || i)
+    );
+    const grupos = [];
+    campos.forEach((campo, i) => {
+      const raiz = raices[i];
+      if (!grupos[raiz]) grupos[raiz] = [];
+      if (campo) grupos[raiz].push(campo);
+    });
+    return grupos.map(grupo => (grupo || []).join(' / ')).filter(Boolean);
+  }
+  function actualizarVistaPreviaExcel() {
+    const valores = camposAgrupadosExcelActuales();
+    $('excelPreview').hidden = false;
+    $('excelPreviewItem').textContent = 'Auto';
+    $('excelPreviewH').textContent = valores[0] || '';
+    $('excelPreviewI').textContent = valores.length === 3 ? valores[1] : '';
+    $('excelPreviewJ').textContent = valores.length === 3 ? valores[2] : (valores[1] || '');
+    const aviso = $('excelPreviewAviso');
+    if (valores.length > 3) {
+      aviso.textContent = 'La plantilla admite hasta 3 campos por fila; esta tiene ' + valores.length +
+        '. Se muestran los 3 primeros, pero no se podrá exportar con la plantilla.';
+      aviso.hidden = false;
+    } else if (!valores.length) {
+      aviso.textContent = 'Escribe al menos un campo para guardar esta fila.';
+      aviso.hidden = false;
+    } else {
+      aviso.textContent = '';
+      aviso.hidden = true;
+    }
+  }
+  function mostrarCampos(textos, crops, etiquetas, alternativas, recuadros) {
+    const cont = $('campos'), selectoresGrupo = [], resumenesGrupo = [];
+    cont.innerHTML = '';
+    $('campoGrupoAyuda').hidden = textos.length < 2;
+    const overlay = $('prevOverlay');
+    overlay.innerHTML = '';
+    overlay.hidden = !recuadros || !recuadros.length;
+    if (!overlay.hidden) {
+      recuadros.forEach((c, i) => {
+        const marco = document.createElement('div'); marco.className = 'resultadoCaja';
+        marco.style.left = (c.x * 100) + '%'; marco.style.top = (c.y * 100) + '%';
+        marco.style.width = (c.w * 100) + '%'; marco.style.height = (c.h * 100) + '%';
+        marco.style.transform = 'rotate(' + (c.angle || 0) + 'deg)';
+        const numero = document.createElement('span'); numero.textContent = String(i + 1);
+        marco.appendChild(numero); overlay.appendChild(marco);
+      });
+    }
+    const resaltarRecuadro = indice => {
+      [...overlay.querySelectorAll('.resultadoCaja')].forEach((marco, i) => marco.classList.toggle('act', i === indice));
+      [...cont.querySelectorAll('.campoResaltar')].forEach((boton, i) => {
+        if (boton.tagName === 'BUTTON') boton.setAttribute('aria-pressed', i === indice ? 'true' : 'false');
+      });
+    };
+    function actualizarOpcionesGrupo(desde) {
+      for (let i = desde; i < selectoresGrupo.length; i++) {
+        const select = selectoresGrupo[i];
+        const actual = select.value === '' ? i : Number(select.value);
+        const raices = [...new Set(selectoresGrupo.slice(0, i).map(s => Number(s.value)).filter(Number.isInteger))];
+        const cantidades = new Map();
+        selectoresGrupo.slice(0, i).forEach(s => {
+          const raiz = Number(s.value);
+          cantidades.set(raiz, (cantidades.get(raiz) || 0) + 1);
+        });
+        const opciones = [new Option('Campo ' + (i + 1) + ' (principal)', String(i))];
+        raices.forEach(raiz => {
+          const subnumero = cantidades.get(raiz);
+          opciones.push(new Option(
+            'Campo ' + (raiz + 1) + '.' + subnumero + ' (unir con Campo ' + (raiz + 1) + ' usando /)',
+            String(raiz)
+          ));
+        });
+        select.replaceChildren(...opciones);
+        select.value = opciones.some(opcion => Number(opcion.value) === actual) ? String(actual) : String(i);
+        const raiz = Number(select.value);
+        const resumen = resumenesGrupo[i];
+        if (raiz === i) {
+          resumen.textContent = 'Excel · Campo ' + (i + 1) + ' principal';
+          resumen.classList.remove('subcampo');
+        } else {
+          resumen.textContent = 'Excel · ' + (raiz + 1) + '.' + cantidades.get(raiz) + ' → Campo ' + (raiz + 1) + ' /';
+          resumen.classList.add('subcampo');
+        }
+      }
+      actualizarVistaPreviaExcel();
+    }
     textos.forEach((t, i) => {
       const d = document.createElement('div'); d.className = 'campo';
-      const sp = document.createElement('span'); sp.textContent = (etiquetas && etiquetas[i]) || ('Recuadro ' + (i + 1)); d.appendChild(sp);
+      const cabecera = document.createElement('div'); cabecera.className = 'campoCabecera';
+      const titulo = document.createElement(recuadros && recuadros[i] ? 'button' : 'div');
+      titulo.className = 'campoResaltar';
+      if (titulo.tagName === 'BUTTON') {
+        titulo.type = 'button';
+        titulo.setAttribute('aria-label', 'Ver el recuadro ' + (i + 1) + ' resaltado en la imagen');
+        titulo.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+        const numero = document.createElement('span'); numero.className = 'campoBadge'; numero.textContent = String(i + 1);
+        titulo.appendChild(numero);
+        titulo.addEventListener('click', () => {
+          resaltarRecuadro(i);
+          $('prevWrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      }
+      const textoTitulo = document.createElement('strong'); textoTitulo.className = 'campoTitulo';
+      textoTitulo.textContent = etiquetas && etiquetas[i] ? etiquetas[i] : 'RECUADRO';
+      titulo.appendChild(textoTitulo);
+      const resumen = document.createElement('span'); resumen.className = 'campoDestinoResumen';
+      resumenesGrupo.push(resumen);
+      cabecera.append(titulo, resumen);
+      d.appendChild(cabecera);
+      const destino = document.createElement('label'); destino.className = 'campoGrupoLabel';
+      destino.appendChild(document.createTextNode('Destino de este recuadro en Excel'));
+      const select = document.createElement('select'); select.className = 'campoGrupo';
+      select.setAttribute('aria-label', 'Campo para Excel del recuadro ' + (i + 1));
+      selectoresGrupo.push(select);
+      select.addEventListener('change', () => actualizarOpcionesGrupo(i));
+      destino.appendChild(select); d.appendChild(destino);
       if (crops && crops[i]) { const im = document.createElement('img'); im.className = 'cropImg'; im.style.display = 'block'; im.src = crops[i]; d.appendChild(im); }
       const ta = document.createElement('textarea'); ta.className = 'campoTxt';
-      ta.rows = Math.min(8, Math.max(2, Math.ceil(t.length / 30))); ta.value = t; d.appendChild(ta);
+      ta.rows = Math.min(8, Math.max(2, Math.ceil(t.length / 30))); ta.value = t;
+      ta.addEventListener('input', actualizarVistaPreviaExcel);
+      d.appendChild(ta);
       if (alternativas && alternativas[i] && alternativas[i].length > 1) {
         const grupo = document.createElement('div'); grupo.className = 'alternativasOcr';
         grupo.setAttribute('role', 'group'); grupo.setAttribute('aria-label', 'Lecturas alternativas del recuadro ' + (i + 1));
@@ -465,6 +651,7 @@
             ta.value = opcion.texto;
             ta.rows = Math.min(8, Math.max(2, Math.ceil(ta.value.length / 30)));
             grupo.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === boton ? 'true' : 'false'));
+            actualizarVistaPreviaExcel();
           });
           grupo.appendChild(boton);
         });
@@ -472,15 +659,25 @@
       }
       cont.appendChild(d);
     });
+    actualizarOpcionesGrupo(0);
+    if (recuadros && recuadros.length) resaltarRecuadro(0);
   }
 
   // ---------- Editor: marcar con recuadros rojos (los que quieras) ----------
   const MAXC = 12, wrap = $('edWrap');
   const CAJAS_DEF = () => [{ x: .05, y: .2, w: .9, h: .05 }, { x: .05, y: .5, w: .9, h: .12 }];
-  let fotoFile = null, fotoBmp = null, cajas = cargarCajas(), activa = 0, zoom = 1, modoMarcar = true, aspecto = 1, drag = null;
-  const MAXFOTOS = 10;
-  let loteFotos = [], loteCajas = [], indiceLote = 0, loteActivo = false, loteFase = '', loteGuardadas = 0, loteOmitidas = 0;
+  const CAJAS_VACIAS = () => [{ x: 0, y: 0, w: 0, h: 0, angle: 0 }];
+  let fotoFile = null, fotoBmp = null, cajas = cargarCajas(), activa = 0, zoom = 1, modoMarcar = true, aspecto = 1, drag = null, dibujarNuevoSobreCuadros = false;
+  let cajasAntesDeRemarcar = null;
+  let loteFotos = [], loteCajas = [], loteCajasVisitadas = [], lotePaginasIncluidas = [], lotePaginasParaLeer = [], indiceLote = 0, loteActivo = false, loteFase = '', loteGuardadas = 0, loteOmitidas = 0;
+  let lotePdf = null;
   const clonarCajas = valores => valores.map(c => ({ ...c }));
+  const tieneCajasValidas = lista => lista.some(c => c.w >= 0.01 && c.h >= 0.008);
+  function marcarPaginaLoteActual() {
+    if (!loteActivo || !lotePdf || loteFase !== 'marcando' || !tieneCajasValidas(cajas)) return;
+    lotePaginasIncluidas[indiceLote] = true;
+    pintarNavegacionLote();
+  }
   function cargarCajas() {
     try { const a = JSON.parse(safe.get('inv_cajas2')); if (Array.isArray(a)) { const v = a.filter(c => c && c.w > 0 && c.h > 0).slice(0, MAXC); if (v.length) return v; } } catch (_) {}
     try { const o = JSON.parse(safe.get('inv_cajas')); if (o && o.razon && o.desc) return [o.razon, o.desc]; } catch (_) {}
@@ -488,15 +685,51 @@
   }
   const vacia = c => !(c.w > 0 && c.h > 0);
   const dimsFoto = () => ({ W: fotoBmp.width || fotoBmp.naturalWidth, H: fotoBmp.height || fotoBmp.naturalHeight });
+  function liberarPdf() {
+    const anterior = lotePdf;
+    lotePdf = null;
+    if (anterior) anterior.tarea.destroy().catch(err => console.warn('No se pudo liberar el PDF.', err));
+  }
+  async function renderizarPaginaPdf(indice) {
+    const referencia = loteFotos[indice];
+    const numeroPagina = referencia.paginaPdf || indice + 1;
+    const pagina = await lotePdf.documento.getPage(numeroPagina);
+    const base = pagina.getViewport({ scale: 1 });
+    const escala = Math.min(2.5, 2400 / Math.max(base.width, base.height));
+    const viewport = pagina.getViewport({ scale: escala });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    await pagina.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(b => b ? resolve(b) : reject(new Error('No se pudo convertir la página del PDF a imagen.')), 'image/jpeg', 0.92);
+    });
+    pagina.cleanup();
+    return new File([blob], referencia.name + '.jpg', { type: 'image/jpeg' });
+  }
+  const etiquetaLote = () => lotePdf ? 'Página ' : 'Imagen ';
 
   function pintarNavegacionLote() {
     const navegando = loteActivo && loteFase === 'marcando';
     $('loteNav').hidden = !navegando;
     $('edAuto').hidden = loteActivo;
     $('edLeer').textContent = navegando ? '✅ Leer lote' : '✅ Leer lo marcado';
+    $('edDescartarImagen').hidden = !navegando;
+    $('edDescartarImagen').textContent = lotePdf ? '🗑 Descartar página' : '🗑 Descartar imagen';
+    const paginaIncluida = Boolean(lotePaginasIncluidas[indiceLote]);
+    $('loteIncluir').hidden = !navegando || !lotePdf;
+    $('loteIncluir').textContent = paginaIncluida ? '☑ Página incluida' : '＋ Incluir página';
+    $('loteIncluir').title = paginaIncluida
+      ? 'Esta página se leerá; pulsa para excluirla.'
+      : 'Los cuadros pueden heredarse, pero pulsa aquí para incluir esta página en la lectura.';
+    $('loteIncluir').setAttribute('aria-pressed', paginaIncluida ? 'true' : 'false');
+    $('loteIncluir').classList.toggle('incluida', paginaIncluida);
     $('loteAnterior').disabled = indiceLote === 0;
     $('loteSiguiente').disabled = indiceLote >= loteFotos.length - 1;
-    $('lotePos').textContent = loteActivo ? 'Imagen ' + (indiceLote + 1) + ' de ' + loteFotos.length : '';
+    $('lotePos').textContent = loteActivo
+      ? etiquetaLote() + (indiceLote + 1) + ' de ' + loteFotos.length +
+        (lotePdf ? ' · ' + lotePaginasIncluidas.filter(Boolean).length + ' incluidas' : '')
+      : '';
   }
   async function nuevaFoto(file, recuadrosIniciales) {
     if (!file) return;
@@ -517,8 +750,12 @@
     loteActivo = false;
     loteFotos = [];
     loteCajas = [];
+    loteCajasVisitadas = [];
+    lotePaginasIncluidas = [];
+    lotePaginasParaLeer = [];
     indiceLote = 0;
     loteFase = '';
+    liberarPdf();
     $('editor').hidden = true;
     $('resultado').hidden = true;
     pintarNavegacionLote();
@@ -526,34 +763,41 @@
     if (loteGuardadas) $('cuenta').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   function guardarCajasLoteActual() {
-    if (loteActivo && loteFotos[indiceLote]) loteCajas[indiceLote] = clonarCajas(cajas);
+    if (loteActivo && loteFotos[indiceLote]) {
+      loteCajas[indiceLote] = clonarCajas(cajas);
+      loteCajasVisitadas[indiceLote] = true;
+    }
   }
   async function cargarFotoLote(indice) {
     indiceLote = indice;
-    const file = loteFotos[indiceLote];
-    if (!file) { terminarLote(); return; }
+    const referencia = loteFotos[indiceLote];
+    if (!referencia) { terminarLote(); return; }
     pintarNavegacionLote();
-    mostrarEstadoLote('Imagen ' + (indiceLote + 1) + ' de ' + loteFotos.length + ': ' + file.name);
-    try { await nuevaFoto(file, loteCajas[indiceLote]); }
+    mostrarEstadoLote(etiquetaLote() + (indiceLote + 1) + ' de ' + loteFotos.length + ': ' + referencia.name);
+    try {
+      const file = lotePdf ? await renderizarPaginaPdf(indiceLote) : referencia;
+      await nuevaFoto(file, loteCajas[indiceLote]);
+      loteCajasVisitadas[indiceLote] = true;
+    }
     catch (err) {
       loteActivo = false;
       loteFotos = [];
       loteCajas = [];
+      loteCajasVisitadas = [];
+      lotePaginasIncluidas = [];
+      lotePaginasParaLeer = [];
       indiceLote = 0;
       loteFase = '';
+      liberarPdf();
       $('editor').hidden = true;
       pintarNavegacionLote();
-      mostrarEstadoLote('No se pudo abrir «' + file.name + '»: ' + (err && err.message ? err.message : err) + '. Selecciona otro lote o intenta con otra imagen.');
+      mostrarEstadoLote('No se pudo abrir «' + referencia.name + '»: ' + (err && err.message ? err.message : err) + '. Selecciona otro archivo o intenta de nuevo.');
     }
   }
   function iniciarLote(files) {
     if (!files.length) return;
     if (loteActivo || !$('resultado').hidden) {
       mostrarEstadoLote('Guarda o descarta el resultado actual antes de seleccionar un lote.');
-      return;
-    }
-    if (files.length > MAXFOTOS) {
-      mostrarEstadoLote('Seleccionaste ' + files.length + ' imágenes; el máximo por lote es ' + MAXFOTOS + '. Selecciona un grupo más pequeño.');
       return;
     }
     const invalidas = files.filter(file => file.type
@@ -563,8 +807,12 @@
       mostrarEstadoLote('El lote incluye archivos que no son imágenes. Selecciona únicamente imágenes.');
       return;
     }
+    liberarPdf();
     loteFotos = files;
     loteCajas = files.map(() => CAJAS_DEF());
+    loteCajasVisitadas = files.map(() => false);
+    lotePaginasIncluidas = files.map(() => false);
+    lotePaginasParaLeer = [];
     indiceLote = 0;
     loteGuardadas = 0;
     loteOmitidas = 0;
@@ -573,49 +821,148 @@
     $('resultado').hidden = true;
     cargarFotoLote(0);
   }
+  async function iniciarLotePdf(file) {
+    if (!file) return;
+    if (loteActivo || !$('resultado').hidden) {
+      mostrarEstadoLote('Guarda o descarta el resultado actual antes de seleccionar un PDF.');
+      return;
+    }
+    if (!window.pdfjsLib) {
+      mostrarEstadoLote('No se cargó el lector de PDF. Conéctate a internet y vuelve a cargar la aplicación.');
+      return;
+    }
+    liberarPdf();
+    mostrarEstadoLote('Abriendo PDF…');
+    let tarea;
+    try {
+      tarea = pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+      const documento = await tarea.promise;
+      if (!documento.numPages) throw new Error('El PDF no contiene páginas.');
+      lotePdf = { documento, tarea };
+      loteFotos = Array.from({ length: documento.numPages }, (_, i) => ({
+        name: file.name + ' — página ' + (i + 1),
+        paginaPdf: i + 1
+      }));
+      loteCajas = loteFotos.map(() => CAJAS_VACIAS());
+      loteCajasVisitadas = loteFotos.map(() => false);
+      lotePaginasIncluidas = loteFotos.map(() => false);
+      lotePaginasParaLeer = [];
+      indiceLote = 0;
+      loteGuardadas = 0;
+      loteOmitidas = 0;
+      loteActivo = true;
+      loteFase = 'marcando';
+      $('resultado').hidden = true;
+      await cargarFotoLote(0);
+    } catch (err) {
+      if (tarea && lotePdf === null) tarea.destroy().catch(e => console.warn('No se pudo cerrar el PDF con error.', e));
+      mostrarEstadoLote('No se pudo abrir el PDF «' + file.name + '»: ' + (err && err.message ? err.message : err));
+    }
+  }
   async function moverFotoLote(delta) {
     if (!loteActivo || loteFase !== 'marcando') return;
     guardarCajasLoteActual();
     const siguiente = indiceLote + delta;
     if (siguiente < 0 || siguiente >= loteFotos.length) return;
+    if (!loteCajasVisitadas[siguiente]) loteCajas[siguiente] = clonarCajas(loteCajas[indiceLote]);
     await cargarFotoLote(siguiente);
+  }
+  async function descartarFotoLoteActual() {
+    if (!loteActivo || loteFase !== 'marcando') return;
+    const referencia = loteFotos[indiceLote];
+    if (!referencia) return;
+    const cajasAnteriores = indiceLote > 0 ? loteCajas[indiceLote - 1] : null;
+    const cajasHeredadas = cajasAnteriores && cajasAnteriores.some(c => c.w >= 0.01 && c.h >= 0.008)
+      ? clonarCajas(cajasAnteriores)
+      : clonarCajas(cajas);
+    loteFotos.splice(indiceLote, 1);
+    loteCajas.splice(indiceLote, 1);
+    loteCajasVisitadas.splice(indiceLote, 1);
+    lotePaginasIncluidas.splice(indiceLote, 1);
+    lotePaginasParaLeer = [];
+    if (!loteFotos.length) {
+      loteActivo = false;
+      loteFase = '';
+      indiceLote = 0;
+      liberarPdf();
+      $('editor').hidden = true;
+      $('resultado').hidden = true;
+      pintarNavegacionLote();
+      mostrarEstadoLote('Lote vacío: se descartó la última imagen o página.');
+      return;
+    }
+    if (indiceLote >= loteFotos.length) indiceLote = loteFotos.length - 1;
+    if (!loteCajasVisitadas[indiceLote]) loteCajas[indiceLote] = cajasHeredadas;
+    await cargarFotoLote(indiceLote);
+    if (loteActivo) {
+      const unidad = lotePdf
+        ? (loteFotos.length === 1 ? 'página' : 'páginas')
+        : (loteFotos.length === 1 ? 'imagen' : 'imágenes');
+      mostrarEstadoLote('Se descartó «' + referencia.name + '». ' +
+        (loteFotos.length === 1 ? 'Queda ' : 'Quedan ') + loteFotos.length + ' ' + unidad + ' para revisar.');
+    }
   }
   async function iniciarLecturaLote() {
     if (!loteActivo || loteFase !== 'marcando') return;
     guardarCajasLoteActual();
-    const sinRecuadro = loteCajas.findIndex(lista => !lista.some(c => c.w >= 0.01 && c.h >= 0.008));
-    if (sinRecuadro >= 0) {
-      await cargarFotoLote(sinRecuadro);
-      mostrarEstadoLote('Marca al menos un recuadro en la imagen ' + (sinRecuadro + 1) + ' antes de leer el lote.');
-      return;
+    if (lotePdf) {
+      lotePaginasParaLeer = loteCajas
+        .map((lista, indice) => lotePaginasIncluidas[indice] && tieneCajasValidas(lista) ? indice : -1)
+        .filter(indice => indice >= 0);
+      if (!lotePaginasParaLeer.length) {
+        mostrarEstadoLote('No hay páginas incluidas. Dibuja un recuadro o pulsa «Incluir página» en cada página que quieras leer.');
+        return;
+      }
+      loteOmitidas = loteFotos.length - lotePaginasParaLeer.length;
+    } else {
+      const sinRecuadro = loteCajas.findIndex(lista => !lista.some(c => c.w >= 0.01 && c.h >= 0.008));
+      if (sinRecuadro >= 0) {
+        await cargarFotoLote(sinRecuadro);
+        mostrarEstadoLote('Marca al menos un recuadro en la imagen ' + (sinRecuadro + 1) + ' antes de leer el lote.');
+        return;
+      }
+      lotePaginasParaLeer = loteFotos.map((_, indice) => indice);
     }
     loteFase = 'leyendo';
-    indiceLote = 0;
+    indiceLote = lotePaginasParaLeer[0];
     pintarNavegacionLote();
+    if (lotePdf && loteOmitidas) {
+      mostrarEstadoLote('Se leerán ' + lotePaginasParaLeer.length + ' de ' + loteFotos.length + ' páginas; las demás se omiten.');
+    }
     await leerSiguienteFotoLote();
   }
   async function leerSiguienteFotoLote() {
-    const file = loteFotos[indiceLote];
-    if (!file) { terminarLote(); return; }
-    mostrarEstadoLote('Leyendo imagen ' + (indiceLote + 1) + ' de ' + loteFotos.length + ': ' + file.name);
+    const referencia = loteFotos[indiceLote];
+    if (!referencia) { terminarLote(); return; }
+    const seleccion = lotePaginasParaLeer.indexOf(indiceLote) + 1;
+    mostrarEstadoLote('Leyendo ' + etiquetaLote().toLowerCase() + (indiceLote + 1) + ' de ' + loteFotos.length +
+      ' (' + seleccion + ' de ' + lotePaginasParaLeer.length + ' seleccionada(s)): ' + referencia.name);
     try {
+      const file = lotePdf ? await renderizarPaginaPdf(indiceLote) : referencia;
       await nuevaFoto(file, loteCajas[indiceLote]);
       $('editor').hidden = true;
       await leerCajas();
-      mostrarEstadoLote('Revisa el resultado de la imagen ' + (indiceLote + 1) + ' de ' + loteFotos.length + ': ' + file.name);
+      mostrarEstadoLote('Revisa el resultado de ' + etiquetaLote().toLowerCase() + (indiceLote + 1) + ' de ' + loteFotos.length + ': ' + referencia.name);
     } catch (err) {
       $('editor').hidden = true;
-      mostrarEstadoLote('No se pudo procesar «' + file.name + '»: ' + (err && err.message ? err.message : err));
+      mostrarEstadoLote('No se pudo procesar «' + referencia.name + '»: ' + (err && err.message ? err.message : err));
     }
   }
   function cancelarLote() {
     if (!loteActivo) return false;
-    const pendientes = loteFotos.length - indiceLote;
+    const posicion = lotePaginasParaLeer.indexOf(indiceLote);
+    const pendientes = loteFase === 'leyendo' && posicion >= 0
+      ? lotePaginasParaLeer.length - posicion
+      : loteFotos.length - indiceLote;
     loteActivo = false;
     loteFotos = [];
     loteCajas = [];
+    loteCajasVisitadas = [];
+    lotePaginasIncluidas = [];
+    lotePaginasParaLeer = [];
     indiceLote = 0;
     loteFase = '';
+    liberarPdf();
     $('editor').hidden = true;
     $('resultado').hidden = true;
     pintarNavegacionLote();
@@ -625,15 +972,22 @@
   async function avanzarLote(guardada) {
     if (!loteActivo || loteFase !== 'leyendo') return false;
     if (guardada) loteGuardadas++; else loteOmitidas++;
-    indiceLote += 1;
-    if (indiceLote >= loteFotos.length) terminarLote();
-    else await leerSiguienteFotoLote();
+    const siguiente = lotePaginasParaLeer.indexOf(indiceLote) + 1;
+    if (siguiente >= lotePaginasParaLeer.length) terminarLote();
+    else {
+      indiceLote = lotePaginasParaLeer[siguiente];
+      await leerSiguienteFotoLote();
+    }
     return true;
   }
   function cargarFotoUnica(file) {
+    liberarPdf();
     loteActivo = false;
     loteFotos = [];
     loteCajas = [];
+    loteCajasVisitadas = [];
+    lotePaginasIncluidas = [];
+    lotePaginasParaLeer = [];
     indiceLote = 0;
     loteFase = '';
     $('resultado').hidden = true;
@@ -656,8 +1010,9 @@
   function actualizarHint() {
     const c = cajas[activa];
     $('edHint').textContent = !modoMarcar ? 'Modo mover: desplaza la foto con el dedo. Pulsa «✏️ Marcar» para volver a dibujar.'
-      : vacia(c) ? 'Dibuja el recuadro ' + (activa + 1) + ': arrastra el dedo sobre lo que quieres leer.'
-      : 'Recuadro ' + (activa + 1) + ': arrastra sobre la foto para dibujarlo de nuevo, o usa los círculos para ajustarlo.';
+      : dibujarNuevoSobreCuadros ? 'Dibuja el recuadro ' + (activa + 1) + ' incluso encima de otro; al terminar podrás moverlo.'
+      : vacia(c) ? 'Dibuja el recuadro ' + (activa + 1) + ': arrastra sobre la foto.'
+      : 'Recuadro ' + (activa + 1) + ': toca cualquier cuadro para seleccionarlo; arrastra dentro para moverlo, usa las esquinas para ajustar y el círculo amarillo para girar.';
   }
   function dibujarCajas() {
     cajas.forEach((c, i) => {
@@ -665,33 +1020,66 @@
       el.style.display = vacia(c) ? 'none' : 'block';
       el.style.left = (c.x * 100) + '%'; el.style.top = (c.y * 100) + '%';
       el.style.width = (c.w * 100) + '%'; el.style.height = (c.h * 100) + '%';
+      el.style.transform = 'rotate(' + (c.angle || 0) + 'deg)';
       el.classList.toggle('act', i === activa);
     });
     [...$('edTop').querySelectorAll('.chip:not(.mas)')].forEach((b, i) => b.classList.toggle('act', i === activa));
+    const botonAgregar = $('edTop').querySelector('.chip.mas');
+    if (botonAgregar) {
+      botonAgregar.textContent = dibujarNuevoSobreCuadros ? '↩ Cancelar dibujo' : '＋ Recuadro';
+      botonAgregar.classList.toggle('act', dibujarNuevoSobreCuadros);
+    }
     actualizarHint();
   }
   function reconstruirCajas() {
     wrap.querySelectorAll('.caja').forEach(n => n.remove());
     cajas.forEach((c, i) => {
       const d = document.createElement('div'); d.className = 'caja'; d.id = 'caja' + i;
-      d.innerHTML = '<b>' + (i + 1) + '</b><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>';
+      d.innerHTML = '<b>' + (i + 1) + '</b><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><i class="rot"></i>';
       wrap.appendChild(d);
     });
     const top = $('edTop'); top.innerHTML = '';
     cajas.forEach((c, i) => {
       const b = document.createElement('button'); b.className = 'chip'; b.textContent = String(i + 1);
-      b.addEventListener('click', () => { activa = i; dibujarCajas(); });
+      b.addEventListener('click', () => {
+        if (dibujarNuevoSobreCuadros) {
+          cajas.splice(activa, 1);
+          if (!cajas.length) cajas.push({ x: 0, y: 0, w: 0, h: 0, angle: 0 });
+          activa = Math.min(i, cajas.length - 1);
+          dibujarNuevoSobreCuadros = false;
+          reconstruirCajas();
+          return;
+        }
+        activa = i;
+        dibujarCajas();
+      });
       top.appendChild(b);
     });
     if (cajas.length < MAXC) {
-      const m = document.createElement('button'); m.className = 'chip mas'; m.textContent = '＋ Recuadro';
-      m.addEventListener('click', () => { cajas.push({ x: 0, y: 0, w: 0, h: 0 }); activa = cajas.length - 1; reconstruirCajas(); });
+      const m = document.createElement('button'); m.className = 'chip mas';
+      m.addEventListener('click', () => {
+        if (dibujarNuevoSobreCuadros) {
+          cajas.splice(activa, 1);
+          if (!cajas.length) cajas.push({ x: 0, y: 0, w: 0, h: 0, angle: 0 });
+          activa = Math.min(activa, cajas.length - 1);
+          dibujarNuevoSobreCuadros = false;
+          reconstruirCajas();
+          return;
+        }
+        cajas.push({ x: 0, y: 0, w: 0, h: 0 });
+        activa = cajas.length - 1;
+        dibujarNuevoSobreCuadros = true;
+        reconstruirCajas();
+      });
       top.appendChild(m);
     }
     dibujarCajas();
   }
-  function abrirEditor() {
-    const im = $('edImg'); zoom = 1; modoMarcar = true; activa = Math.min(activa, cajas.length - 1) || 0;
+  function abrirEditor(regresarAResultado = false) {
+    dibujarNuevoSobreCuadros = false;
+    cajasAntesDeRemarcar = regresarAResultado ? clonarCajas(cajas) : null;
+    $('edCancelar').textContent = regresarAResultado ? '↩ Volver al resultado' : 'Cancelar';
+    const im = $('edImg'); zoom = 1; modoMarcar = true; activa = Math.max(0, Math.min(activa, cajas.length - 1));
     $('edModo').textContent = '✋ Mover';
     im.onload = () => { aspecto = (im.naturalWidth || 1) / (im.naturalHeight || 1); ajustarEditor(false); };
     im.src = urlFoto;
@@ -706,40 +1094,104 @@
   wrap.addEventListener('pointerdown', e => {
     if (!modoMarcar) return;
     e.preventDefault(); try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
-    const p = punto(e), b = cajas[activa];
-    // ¿tocó uno de los círculos de las esquinas (a menos de 24 px)? -> ajustar. Si no -> dibujar un recuadro nuevo
-    let modo = 'nuevo', anc = null, mejor = 24;
-    if (!vacia(b)) {
-      const esq = [[b.x, b.y, 'tl'], [b.x + b.w, b.y, 'tr'], [b.x, b.y + b.h, 'bl'], [b.x + b.w, b.y + b.h, 'br']];
-      for (const [cx, cy, n] of esq) {
-        const d = Math.hypot((p.x - cx) * p.r.width, (p.y - cy) * p.r.height);
-        if (d < mejor) { mejor = d; modo = 'esq'; anc = n; }
+    const p = punto(e);
+    let modo = 'nuevo', anc = null, centro = null, anguloInicio = 0, indiceCaja = -1;
+    if (!dibujarNuevoSobreCuadros) {
+      for (let i = cajas.length - 1; i >= 0; i--) {
+        const b = cajas[i];
+        if (vacia(b)) continue;
+        const theta = (b.angle || 0) * Math.PI / 180;
+        const centroCaja = { x: (b.x + b.w / 2) * p.r.width, y: (b.y + b.h / 2) * p.r.height };
+        const dx = e.clientX - p.r.left - centroCaja.x, dy = e.clientY - p.r.top - centroCaja.y;
+        const xLocal = dx * Math.cos(theta) + dy * Math.sin(theta);
+        const yLocal = -dx * Math.sin(theta) + dy * Math.cos(theta);
+        const dentro = Math.abs(xLocal) <= b.w * p.r.width / 2 && Math.abs(yLocal) <= b.h * p.r.height / 2;
+        const radio = b.h * p.r.height / 2 + 18;
+        const rotador = { x: centroCaja.x + Math.sin(theta) * radio, y: centroCaja.y - Math.cos(theta) * radio };
+        const distanciaRotador = Math.hypot(e.clientX - p.r.left - rotador.x, e.clientY - p.r.top - rotador.y);
+        if (distanciaRotador < 18) {
+          indiceCaja = i;
+          modo = 'rot';
+          centro = centroCaja;
+          anguloInicio = Math.atan2(dy, dx);
+          break;
+        }
+        const esquinas = [
+          [b.x, b.y, 'tl'], [b.x + b.w, b.y, 'tr'],
+          [b.x, b.y + b.h, 'bl'], [b.x + b.w, b.y + b.h, 'br']
+        ];
+        let mejor = 16, esquina = null;
+        for (const [x, y, nombre] of esquinas) {
+          const dxEsquina = x * p.r.width - centroCaja.x, dyEsquina = y * p.r.height - centroCaja.y;
+          const cx = centroCaja.x + dxEsquina * Math.cos(theta) - dyEsquina * Math.sin(theta);
+          const cy = centroCaja.y + dxEsquina * Math.sin(theta) + dyEsquina * Math.cos(theta);
+          const distancia = Math.hypot(e.clientX - p.r.left - cx, e.clientY - p.r.top - cy);
+          if (distancia < mejor) { mejor = distancia; esquina = nombre; }
+        }
+        if (esquina) {
+          indiceCaja = i;
+          modo = 'esq';
+          anc = esquina;
+          centro = centroCaja;
+          break;
+        }
+        if (dentro) {
+          indiceCaja = i;
+          modo = 'mover';
+          break;
+        }
       }
     }
-    drag = { modo, anc, p0: p, b0: { ...b } };
-    if (modo === 'nuevo') cajas[activa] = { x: p.x, y: p.y, w: 0, h: 0 };
+    if (indiceCaja >= 0) activa = indiceCaja;
+    const b = cajas[activa];
+    drag = { modo, anc, p0: p, b0: { ...b }, centro, anguloInicio };
+    if (modo === 'nuevo') cajas[activa] = { x: p.x, y: p.y, w: 0, h: 0, angle: 0 };
     dibujarCajas();
   });
   wrap.addEventListener('pointermove', e => {
     if (!drag) return; e.preventDefault();
     const p = punto(e), b0 = drag.b0, k = activa;
-    if (drag.modo === 'nuevo') {
-      cajas[k] = { x: Math.min(drag.p0.x, p.x), y: Math.min(drag.p0.y, p.y), w: Math.abs(p.x - drag.p0.x), h: Math.abs(p.y - drag.p0.y) };
+    if (drag.modo === 'rot') {
+      const ahora = Math.atan2(e.clientY - p.r.top - drag.centro.y, e.clientX - p.r.left - drag.centro.x);
+      let cambio = (ahora - drag.anguloInicio) * 180 / Math.PI;
+      if (cambio > 180) cambio -= 360;
+      if (cambio < -180) cambio += 360;
+      cajas[k] = { ...b0, angle: (b0.angle || 0) + cambio };
+    } else if (drag.modo === 'mover') {
+      const x = Math.max(0, Math.min(1 - b0.w, b0.x + p.x - drag.p0.x));
+      const y = Math.max(0, Math.min(1 - b0.h, b0.y + p.y - drag.p0.y));
+      cajas[k] = { ...b0, x, y };
+    } else if (drag.modo === 'nuevo') {
+      cajas[k] = { x: Math.min(drag.p0.x, p.x), y: Math.min(drag.p0.y, p.y), w: Math.abs(p.x - drag.p0.x), h: Math.abs(p.y - drag.p0.y), angle: 0 };
     } else {
-      const fx = drag.anc.includes('l') ? b0.x + b0.w : b0.x, fy = drag.anc.includes('t') ? b0.y + b0.h : b0.y;   // esquina opuesta fija
-      cajas[k] = { x: Math.min(fx, p.x), y: Math.min(fy, p.y), w: Math.abs(p.x - fx), h: Math.abs(p.y - fy) };
+      const fx = drag.anc.includes('l') ? b0.x + b0.w : b0.x, fy = drag.anc.includes('t') ? b0.y + b0.h : b0.y;
+      const theta = (b0.angle || 0) * Math.PI / 180, co = Math.cos(theta), si = Math.sin(theta);
+      const centroX = (b0.x + b0.w / 2) * p.r.width, centroY = (b0.y + b0.h / 2) * p.r.height;
+      const ax = fx * p.r.width, ay = fy * p.r.height;
+      const dxA = ax - centroX, dyA = ay - centroY;
+      const anclaX = centroX + dxA * co - dyA * si, anclaY = centroY + dxA * si + dyA * co;
+      const dx = p.x * p.r.width - anclaX, dy = p.y * p.r.height - anclaY;
+      const px = fx + (dx * co + dy * si) / p.r.width;
+      const py = fy + (-dx * si + dy * co) / p.r.height;
+      cajas[k] = { ...b0, x: Math.min(fx, px), y: Math.min(fy, py), w: Math.abs(px - fx), h: Math.abs(py - fy) };
     }
     dibujarCajas();
   });
   const finDrag = () => {
     if (!drag) return;
     const c = cajas[activa];
+    const cambio = c.x !== drag.b0.x || c.y !== drag.b0.y || c.w !== drag.b0.w || c.h !== drag.b0.h || (c.angle || 0) !== (drag.b0.angle || 0);
     if (c.w < 0.01 || c.h < 0.008) cajas[activa] = drag.b0;   // toque sin arrastrar: conservar el recuadro anterior
+    else {
+      if (dibujarNuevoSobreCuadros && drag.modo === 'nuevo') dibujarNuevoSobreCuadros = false;
+      if (cambio) marcarPaginaLoteActual();
+    }
     drag = null; dibujarCajas();
   };
   wrap.addEventListener('pointerup', finDrag); wrap.addEventListener('pointercancel', finDrag);
 
   $('edModo').addEventListener('click', () => {
+    dibujarNuevoSobreCuadros = false;
     modoMarcar = !modoMarcar;
     $('edModo').textContent = modoMarcar ? '✋ Mover' : '✏️ Marcar';
     ajustarEditor(true); actualizarHint();
@@ -748,16 +1200,45 @@
   $('edMas').addEventListener('click', () => { zoom = ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)] || 1; ajustarEditor(true); });
   $('edMenos').addEventListener('click', () => { zoom = ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)] || 1; ajustarEditor(true); });
   $('edQuitar').addEventListener('click', () => {
+    dibujarNuevoSobreCuadros = false;
     cajas.splice(activa, 1);
     if (!cajas.length) cajas.push({ x: 0, y: 0, w: 0, h: 0 });
-    activa = Math.min(activa, cajas.length - 1); reconstruirCajas();
+    activa = Math.min(activa, cajas.length - 1);
+    if (loteActivo && lotePdf && loteFase === 'marcando') {
+      lotePaginasIncluidas[indiceLote] = tieneCajasValidas(cajas);
+      pintarNavegacionLote();
+    }
+    reconstruirCajas();
   });
-  $('edCancelar').addEventListener('click', () => { if (!cancelarLote()) $('editor').hidden = true; });
+  $('edCancelar').addEventListener('click', () => {
+    if (cajasAntesDeRemarcar) {
+      cajas = clonarCajas(cajasAntesDeRemarcar);
+      cajasAntesDeRemarcar = null;
+      activa = Math.min(activa, cajas.length - 1);
+      $('editor').hidden = true;
+      $('edCancelar').textContent = 'Cancelar';
+      return;
+    }
+    if (!cancelarLote()) $('editor').hidden = true;
+  });
+  $('edDescartarImagen').addEventListener('click', descartarFotoLoteActual);
   $('edAuto').addEventListener('click', () => { if (!loteActivo) { $('editor').hidden = true; procesar(fotoFile); } });
   $('edLeer').addEventListener('click', () => loteFase === 'marcando' ? iniciarLecturaLote() : leerCajas());
   $('loteAnterior').addEventListener('click', () => moverFotoLote(-1));
   $('loteSiguiente').addEventListener('click', () => moverFotoLote(1));
-  $('remarcar').addEventListener('click', () => { if (fotoBmp) abrirEditor(); });
+  $('loteIncluir').addEventListener('click', () => {
+    if (!loteActivo || !lotePdf || loteFase !== 'marcando') return;
+    if (!lotePaginasIncluidas[indiceLote] && !tieneCajasValidas(cajas)) {
+      mostrarEstadoLote('Dibuja o hereda al menos un recuadro antes de incluir esta página.');
+      return;
+    }
+    lotePaginasIncluidas[indiceLote] = !lotePaginasIncluidas[indiceLote];
+    pintarNavegacionLote();
+    mostrarEstadoLote(lotePaginasIncluidas[indiceLote]
+      ? 'Esta página se incluirá en la lectura del PDF.'
+      : 'Esta página se omitirá en la lectura del PDF.');
+  });
+  $('remarcar').addEventListener('click', () => { if (fotoBmp) abrirEditor(true); });
 
   // Deja el recorte en blanco y negro limpio: quita grano del papel, fondos grises y líneas de tabla.
   function binarizar(cv, c) {
@@ -817,11 +1298,12 @@
     const cv = document.createElement('canvas'); cv.width = H; cv.height = W;
     const x = cv.getContext('2d'); x.translate(H, 0); x.rotate(Math.PI / 2); x.drawImage(fotoBmp, 0, 0);
     fotoBmp = cv;
-    cajas = cajas.map(c => (vacia(c) ? c : { x: 1 - c.y - c.h, y: c.x, w: c.h, h: c.w }));
+    cajas = cajas.map(c => (vacia(c) ? c : { ...c, x: 1 - c.y - c.h, y: c.x, w: c.h, h: c.w }));
     await new Promise(ok => cv.toBlob(b => { urlFoto = URL.createObjectURL(b); fotoFile = new File([b], 'foto.jpg', { type: 'image/jpeg' }); ok(); }, 'image/jpeg', 0.92));
     aspecto = cv.width / cv.height;
     $('edImg').src = urlFoto;
     ajustarEditor(false); dibujarCajas();
+    marcarPaginaLoteActual();
   }
   $('edGirar').addEventListener('click', girarFoto);
 
@@ -835,7 +1317,17 @@
     const c0 = document.createElement('canvas'); c0.width = cw; c0.height = ch;
     const x0 = c0.getContext('2d', { willReadFrequently: true });
     x0.imageSmoothingQuality = 'high';
-    x0.drawImage(fotoBmp, sx, sy, sw, sh, 0, 0, cw, ch);
+    const angulo = (c.angle || 0) * Math.PI / 180;
+    if (angulo) {
+      x0.fillStyle = '#fff'; x0.fillRect(0, 0, cw, ch);
+      x0.translate(cw / 2, ch / 2);
+      x0.scale(k, k);
+      x0.rotate(-angulo);
+      x0.translate(-(c.x + c.w / 2) * W, -(c.y + c.h / 2) * H);
+      x0.drawImage(fotoBmp, 0, 0);
+    } else {
+      x0.drawImage(fotoBmp, sx, sy, sw, sh, 0, 0, cw, ch);
+    }
     if (binarizada) binarizar(c0, 0.15);
     else mejorar(c0);
     const pad = 24, cv = document.createElement('canvas');
@@ -855,7 +1347,7 @@
     ctx.drawImage(cv, x0, y0, sw, sh, borde, borde, sw, sh);
     return linea;
   }
-  const limpiarTexto = t => (t || '').replace(/[|\[\]{}<>_~]+/g, ' ')
+  const limpiarTexto = t => (t || '').replace(/[|\[\]{}<>~]+/g, ' ')
     .split(/\s+/).map(w => w.replace(/^['"“”`´.,;:]+(?=[A-Za-z0-9ÁÉÍÓÚÑáéíóúñ(])/, '')).join(' ')
     .replace(/(\s+[-—–.,;:'"“”]+)+\s*$/, '').replace(/\s+/g, ' ').trim();
   function lineasOCR(data) {
@@ -878,21 +1370,22 @@
     }
     return limpiarTexto(out.join(' '));
   }
-  // quita una etiqueta corta al inicio: "Nombre/Razón Social: ..." -> "..."  (solo si tiene hasta 4 palabras y 30 letras)
-  const quitarEtiqueta = t => t.replace(/^\s*([^:]{1,30}):\s*/, (m, pre) => (pre.trim().split(/\s+/).length <= 4 ? '' : m));
-
   async function leerCajas() {
     const validas = cajas.filter(c => c.w >= 0.01 && c.h >= 0.008);
     if (!validas.length) { alert('Dibuja al menos un recuadro rojo sobre lo que quieres leer.'); return; }
+    cajasAntesDeRemarcar = null;
+    $('edCancelar').textContent = 'Cancelar';
     if (loteFase === 'leyendo') loteCajas[indiceLote] = clonarCajas(cajas);
     safe.set('inv_cajas2', JSON.stringify(validas));
     $('editor').hidden = true;
     $('resultado').hidden = false; $('guardar').disabled = true;
     $('resultadoTitulo').textContent = loteFase === 'leyendo'
-      ? 'Imagen ' + (indiceLote + 1) + ' de ' + loteFotos.length + ': ' + loteFotos[indiceLote].name
+      ? etiquetaLote() + (indiceLote + 1) + ' de ' + loteFotos.length + ': ' + loteFotos[indiceLote].name
       : 'Texto leído (puedes corregirlo)';
-    $('campos').innerHTML = ''; $('crudo').value = '';
-    const pv = $('prev'); pv.src = urlFoto; pv.style.display = 'block'; $('prevHint').style.display = 'block';
+    $('campos').innerHTML = ''; $('excelPreview').hidden = true; $('crudo').value = '';
+    $('prevOverlay').innerHTML = ''; $('prevOverlay').hidden = true;
+    const pv = $('prev'); pv.src = urlFoto; pv.style.display = 'block';
+    $('prevWrap').style.display = 'block'; $('prevHint').style.display = 'block';
     const pr = $('prog'); pr.style.display = 'block'; pr.value = 0;
     $('resultado').scrollIntoView({ behavior: 'smooth' });
     try {
@@ -1004,7 +1497,7 @@
         }
         return 'RECUADRO ' + (i + 1) + ':\n' + comparaciones.join('\n\n');
       }).join('\n\n--------------------\n\n');
-      const formatoFinal = t => formatear($('optEti').checked ? quitarEtiqueta(t) : t, true);
+      const formatoFinal = t => formatear(t, true);
       const finales = textos.map(formatoFinal);
       const alternativas = lecturas.map(lectura => {
         const opciones = [];
@@ -1043,7 +1536,7 @@
         }
         return opciones;
       });
-      mostrarCampos(finales, miniaturas, null, alternativas);
+      mostrarCampos(finales, miniaturas, null, alternativas, validas);
       const vacios = textos.map((t, i) => (t ? 0 : i + 1)).filter(Boolean);
       const avisos = [];
       if (vacios.length) avisos.push('No pude leer el recuadro ' + vacios.join(', ') + '. Pulsa «Volver a marcar» y ajústalo, o escribe a mano.');
@@ -1187,8 +1680,8 @@
     try {
       if (!navigator.onLine) throw new Error('Necesitas internet para buscar la actualización.');
       m.textContent = 'Descargando la última versión…';
-      const c = await caches.open('inventario-ocr-v15');
-      for (const u of ['./', './index.html', './parser.js', './manifest.webmanifest']) {
+      const c = await caches.open('inventario-ocr-v16');
+      for (const u of ['./', './index.html', './parser.js', './manifest.webmanifest', './Plantilla_Inventario.xlsx']) {
         const r = await fetch(u, { cache: 'reload' }); if (r.ok) await c.put(u, r.clone());
       }
       m.textContent = '✅ Actualizado. Recargando…';
@@ -1199,6 +1692,29 @@
   $('cam').addEventListener('change', e => { cargarFotoUnica(e.target.files[0]); e.target.value = ''; });
   $('gal').addEventListener('change', e => { cargarFotoUnica(e.target.files[0]); e.target.value = ''; });
   $('galLote').addEventListener('change', e => { iniciarLote(Array.from(e.target.files || [])); e.target.value = ''; });
+  $('pdfFile').addEventListener('change', e => { iniciarLotePdf(e.target.files[0]); e.target.value = ''; });
+  $('txtFile').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const estado = $('txtEstado');
+    try {
+      if (!/\.txt$/i.test(file.name)) throw new Error('Selecciona un archivo con extensión .txt.');
+      const contenido = (await file.text()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+      if (!contenido.trim()) throw new Error('El archivo .txt está vacío.');
+      const anterior = lista.value.replace(/\s+$/, '');
+      lista.value = (anterior ? anterior + '\n\n' : '') + contenido.replace(/^\s+/, '');
+      safe.set(LS.lista, lista.value);
+      actualizarCuenta();
+      estado.textContent = '✅ Texto agregado a la lista.';
+      estado.style.color = 'var(--ok)';
+      estado.hidden = false;
+    } catch (err) {
+      estado.textContent = 'No se pudo importar el TXT: ' + (err.message || err);
+      estado.style.color = 'var(--pel-fg)';
+      estado.hidden = false;
+    }
+  });
   $('descartar').addEventListener('click', async () => {
     $('resultado').hidden = true;
     await avanzarLote(false);
@@ -1224,7 +1740,7 @@
     }
     if (!Array.isArray(registros) || registros.some(r =>
       !r || typeof r.nombre !== 'string' || !Array.isArray(r.campos) || r.campos.some(c => typeof c !== 'string'))) {
-      throw new Error('Los datos guardados para Excel están dañados. Descarga primero el archivo de texto y vacía la lista para empezar de nuevo.');
+      throw new Error('Los datos guardados para Excel están dañados. Copia primero la lista y vacía los datos para empezar de nuevo.');
     }
     return registros;
   }
@@ -1241,33 +1757,305 @@
       throw new Error('No se pudo guardar la estructura para Excel: ' + (err.message || err));
     }
   }
-  function exportarExcel() {
-    if (!window.XLSX) throw new Error('No está disponible el componente de Excel. Conéctate a internet y recarga para guardarlo para uso sin conexión.');
+  function filasDesdeTexto(texto) {
+    return texto.replace(/\r\n?/g, '\n').trim().split(/\n[ \t]*\n+/)
+      .map(bloque => bloque.split('\n').map(linea => linea.trim()).filter(Boolean))
+      .filter(fila => fila.length);
+  }
+  function textoLegacyEsperado(anterior, registros) {
+    let texto = anterior.replace(/\r\n?/g, '\n');
+    for (const registro of registros) {
+      const campos = registro.campos.map(campo => campo.trim()).filter(Boolean);
+      if (!campos.length) continue;
+      const bloque = campos.join('\n\n');
+      texto = (texto.trim() ? texto.replace(/\s+$/, '') + '\n\n' : '') + bloque + '\n';
+    }
+    return texto;
+  }
+  function filasParaExcel() {
+    const textoActual = lista.value.replace(/\r\n?/g, '\n');
     const registros = leerRegistrosExcel();
-    let anterior;
+    let anterior = '';
+    let inicializado = false;
     try {
-      anterior = localStorage.getItem(LS.excelInicializado) === '1'
-        ? (localStorage.getItem(LS.excelAnterior) || '')
-        : lista.value;
+      inicializado = localStorage.getItem(LS.excelInicializado) === '1';
+      anterior = localStorage.getItem(LS.excelAnterior) || '';
     } catch (err) {
       throw new Error('No se pudo leer el texto anterior: ' + (err.message || err));
     }
-    const filasAnteriores = anterior.trim() ? anterior.trim().split(/\n\s*\n/) : [];
-    if (!registros.length && !filasAnteriores.length) throw new Error('No hay información guardada para exportar.');
+    if (inicializado && registros.length) {
+      const base = textoLegacyEsperado(anterior, registros);
+      if (textoActual === base || (base && textoActual.startsWith(base))) {
+        const filasOCR = registros.map(registro => registro.campos.map(campo => campo.trim()).filter(Boolean)).filter(fila => fila.length);
+        const textoAgregado = textoActual.slice(base.length);
+        return [...filasDesdeTexto(anterior), ...filasOCR, ...filasDesdeTexto(textoAgregado)];
+      }
+    }
+    return filasDesdeTexto(textoActual);
+  }
+  function filasParaExportar() {
+    const filas = filasParaExcel();
+    return $('exportarMayusculas').checked
+      ? filas.map(fila => fila.map(valor => valor.toLocaleUpperCase('es')))
+      : filas;
+  }
+  function escaparXml(texto) {
+    return String(texto).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  }
+  function crearCeldaXml(celdaAnterior, referencia, valor, estilo) {
+    const apertura = celdaAnterior && celdaAnterior.match(/^<c\b([^>]*)>/);
+    let atributos = apertura ? apertura[1].replace(/\/$/, '').replace(/\s+t="[^"]*"/g, '') : ' r="' + referencia + '"';
+    const actualizarAtributo = (nombre, nuevoValor) => {
+      const patron = new RegExp('\\s' + nombre + '="[^"]*"');
+      atributos = atributos.replace(patron, '');
+      if (nuevoValor !== null) atributos += ' ' + nombre + '="' + nuevoValor + '"';
+    };
+    if (!/\br="/.test(atributos)) actualizarAtributo('r', referencia);
+    if (estilo !== null) actualizarAtributo('s', estilo);
+    if (typeof valor === 'number') return '<c' + atributos + '><v>' + valor + '</v></c>';
+    actualizarAtributo('t', 'inlineStr');
+    return '<c' + atributos + '><is><t>' + escaparXml(valor) + '</t></is></c>';
+  }
+  function indiceColumna(referencia) {
+    return referencia.replace(/\d+$/, '').split('').reduce((n, letra) => n * 26 + letra.charCodeAt(0) - 64, 0);
+  }
+  function celdasDeFila(xml) {
+    return [...xml.matchAll(/<c\b[^>]*\/>|<c\b[^>]*>[\s\S]*?<\/c>/g)];
+  }
+  function buscarCelda(xml, referencia) {
+    return celdasDeFila(xml).find(celda => {
+      const encontrada = celda[0].match(/\br="([^"]+)"/);
+      return encontrada && encontrada[1] === referencia;
+    });
+  }
+  function reemplazarOCrearCelda(filaXml, referencia, valor, estilo) {
+    const encontrada = buscarCelda(filaXml, referencia);
+    const nuevaCelda = crearCeldaXml(encontrada && encontrada[0], referencia, valor, estilo);
+    if (encontrada) return filaXml.replace(encontrada[0], nuevaCelda);
 
-    const cantidadColumnas = Math.max(filasAnteriores.length ? 2 : 0, ...registros.map(r => r.campos.length), 0);
+    const apertura = filaXml.match(/^<row\b[^>]*>/);
+    if (!apertura) throw new Error('La plantilla contiene una fila no válida.');
+    const resto = filaXml.slice(apertura[0].length);
+    const celdas = celdasDeFila(resto);
+    const siguiente = celdas.find(celda => {
+      const ref = celda[0].match(/\br="([A-Z]+)\d+"/);
+      return ref && indiceColumna(ref[1]) > indiceColumna(referencia);
+    });
+    if (siguiente) {
+      const punto = apertura[0].length + siguiente.index;
+      return filaXml.slice(0, punto) + nuevaCelda + filaXml.slice(punto);
+    }
+    const cierre = filaXml.lastIndexOf('</row>');
+    if (cierre < 0) throw new Error('La plantilla contiene una fila no válida.');
+    return filaXml.slice(0, cierre) + nuevaCelda + filaXml.slice(cierre);
+  }
+  function estiloDeCelda(xml, referencia) {
+    const celda = buscarCelda(xml, referencia);
+    const estilo = celda && celda[0].match(/\bs="([^"]+)"/);
+    return estilo ? estilo[1] : null;
+  }
+  function actualizarHojaDocumento(xml, filasDatos) {
+    if (filasDatos.length > 1048575) throw new Error('El archivo supera el máximo de filas permitido por Excel.');
+    if (filasDatos.some(fila => fila.length > 3)) {
+      throw new Error('La plantilla admite bloques de hasta tres líneas. Usa Excel sin plantilla para más columnas.');
+    }
+    if (filasDatos.some(fila => fila.some(valor => valor.length > 32767))) {
+      throw new Error('Un texto supera el máximo de 32 767 caracteres permitido en una celda de Excel.');
+    }
+    const estiloH = estiloDeCelda(xml, 'H2');
+    const estiloI = estiloDeCelda(xml, 'I2');
+    const estiloJ = estiloDeCelda(xml, 'J2');
+    if (estiloH === null || estiloI === null || estiloJ === null) throw new Error('No se encontraron las celdas esperadas en la plantilla.');
+    const filasXml = [...xml.matchAll(/<row\b[^>]*\br="(\d+)"[^>]*>/g)];
+    const ultimaFilaExistente = filasXml.reduce((maximo, fila) => Math.max(maximo, Number(fila[1])), 0);
+    const ultimaFilaNecesaria = filasDatos.length + 1;
+    let actualizado = xml.replace(/<row\b[^>]*>[\s\S]*?<\/row>/g, filaXml => {
+      const numeroFila = Number((filaXml.match(/\br="(\d+)"/) || [])[1]);
+      if (numeroFila < 2 || numeroFila > ultimaFilaNecesaria) return filaXml;
+      const datos = filasDatos[numeroFila - 2];
+      let fila = reemplazarOCrearCelda(filaXml, 'A' + numeroFila, numeroFila - 1, null);
+      fila = reemplazarOCrearCelda(fila, 'H' + numeroFila, datos[0] || '', estiloH);
+      fila = reemplazarOCrearCelda(fila, 'I' + numeroFila, datos.length === 3 ? datos[1] : '', estiloI);
+      return reemplazarOCrearCelda(fila, 'J' + numeroFila, datos.length === 3 ? datos[2] : (datos[1] || ''), estiloJ);
+    });
+    if (ultimaFilaNecesaria > ultimaFilaExistente) {
+      let filasNuevas = '';
+      for (let numeroFila = ultimaFilaExistente + 1; numeroFila <= ultimaFilaNecesaria; numeroFila++) {
+        const datos = filasDatos[numeroFila - 2];
+        filasNuevas += '<row r="' + numeroFila + '">' +
+          crearCeldaXml(null, 'A' + numeroFila, numeroFila - 1, null) +
+          crearCeldaXml(null, 'H' + numeroFila, datos[0] || '', estiloH) +
+          crearCeldaXml(null, 'I' + numeroFila, datos.length === 3 ? datos[1] : '', estiloI) +
+          crearCeldaXml(null, 'J' + numeroFila, datos.length === 3 ? datos[2] : (datos[1] || ''), estiloJ) +
+          '</row>';
+      }
+      if (!actualizado.includes('</sheetData>')) throw new Error('No se encontró la tabla de datos de la plantilla.');
+      actualizado = actualizado.replace('</sheetData>', filasNuevas + '</sheetData>');
+    }
+    return actualizado;
+  }
+  async function rutaHojaDocumento(zip) {
+    const archivoLibro = zip.file('xl/workbook.xml');
+    const archivoRelaciones = zip.file('xl/_rels/workbook.xml.rels');
+    if (!archivoLibro || !archivoRelaciones) throw new Error('La plantilla no contiene la estructura de hojas esperada.');
+    const workbookXml = await archivoLibro.async('string');
+    const relacionesXml = await archivoRelaciones.async('string');
+    const parser = new DOMParser();
+    const workbook = parser.parseFromString(workbookXml, 'application/xml');
+    const relaciones = parser.parseFromString(relacionesXml, 'application/xml');
+    if (workbook.getElementsByTagName('parsererror').length || relaciones.getElementsByTagName('parsererror').length) {
+      throw new Error('No se pudo leer la estructura de la plantilla Excel.');
+    }
+    const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    const relNs = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    const packageNs = 'http://schemas.openxmlformats.org/package/2006/relationships';
+    const hoja = [...workbook.getElementsByTagNameNS(ns, 'sheet')].find(item => item.getAttribute('name') === 'Documento');
+    if (!hoja) throw new Error('La plantilla no contiene una hoja llamada «Documento».');
+    const id = hoja.getAttributeNS(relNs, 'id');
+    const relacion = [...relaciones.getElementsByTagNameNS(packageNs, 'Relationship')].find(item => item.getAttribute('Id') === id);
+    if (!relacion) throw new Error('No se encontró el archivo de la hoja «Documento».');
+    const ruta = new URL(relacion.getAttribute('Target'), 'https://workbook.invalid/xl/').pathname.slice(1);
+    if (!zip.file(ruta)) throw new Error('No se encontró el contenido de la hoja «Documento».');
+    return ruta;
+  }
+  async function quitarHojasNoDocumento(zip) {
+    const rutaLibro = 'xl/workbook.xml', rutaRelacionesLibro = 'xl/_rels/workbook.xml.rels';
+    const archivoLibro = zip.file(rutaLibro), archivoRelacionesLibro = zip.file(rutaRelacionesLibro);
+    const archivoTipos = zip.file('[Content_Types].xml');
+    if (!archivoLibro || !archivoRelacionesLibro || !archivoTipos) {
+      throw new Error('No se pudo preparar la plantilla para conservar solo «Documento».');
+    }
+    const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    const relNs = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    const packageNs = 'http://schemas.openxmlformats.org/package/2006/relationships';
+    const contentNs = 'http://schemas.openxmlformats.org/package/2006/content-types';
+    const parser = new DOMParser();
+    const parsearXml = (texto, descripcion) => {
+      const doc = parser.parseFromString(texto, 'application/xml');
+      if (doc.getElementsByTagName('parsererror').length) throw new Error('No se pudo leer ' + descripcion + ' de la plantilla.');
+      return doc;
+    };
+    const [xmlLibro, xmlRelacionesLibro, xmlTipos] = await Promise.all([
+      archivoLibro.async('string'),
+      archivoRelacionesLibro.async('string'),
+      archivoTipos.async('string')
+    ]);
+    const libro = parsearXml(xmlLibro, 'el libro');
+    const relacionesLibro = parsearXml(xmlRelacionesLibro, 'las relaciones del libro');
+    const tipos = parsearXml(xmlTipos, 'los tipos de contenido');
+    const hojas = [...libro.getElementsByTagNameNS(ns, 'sheet')];
+    const hojaDocumento = hojas.find(hoja => hoja.getAttribute('name') === 'Documento');
+    if (!hojaDocumento) throw new Error('La plantilla no contiene una hoja llamada «Documento».');
+    const indiceDocumento = hojas.indexOf(hojaDocumento);
+    const hojasRetirar = hojas.filter(hoja => hoja !== hojaDocumento);
+    if (!hojasRetirar.length) return;
+
+    const nombreRuta = ruta => ruta.slice(ruta.lastIndexOf('/') + 1);
+    const carpetaRuta = ruta => ruta.slice(0, ruta.lastIndexOf('/') + 1);
+    const rutaRelaciones = ruta => carpetaRuta(ruta) + '_rels/' + nombreRuta(ruta) + '.rels';
+    const resolverTarget = (target, carpeta) => decodeURIComponent(
+      new URL(target, 'https://workbook.invalid/' + carpeta).pathname.replace(/^\/+/, '')
+    );
+    const partesRetiradas = new Set();
+    const relaciones = [...relacionesLibro.getElementsByTagNameNS(packageNs, 'Relationship')];
+
+    for (const hoja of hojasRetirar) {
+      const id = hoja.getAttributeNS(relNs, 'id');
+      const relacion = relaciones.find(item => item.getAttribute('Id') === id);
+      if (!relacion || !relacion.getAttribute('Type').endsWith('/worksheet')) {
+        throw new Error('No se encontró la relación de la hoja «' + hoja.getAttribute('name') + '».');
+      }
+      const rutaHoja = resolverTarget(relacion.getAttribute('Target'), 'xl/');
+      partesRetiradas.add(rutaHoja);
+      const rutaRelHoja = rutaRelaciones(rutaHoja);
+      partesRetiradas.add(rutaRelHoja);
+      const archivoRelHoja = zip.file(rutaRelHoja);
+      if (archivoRelHoja) {
+        const docRelHoja = parsearXml(await archivoRelHoja.async('string'), 'las relaciones de la hoja');
+        const relsHoja = [...docRelHoja.getElementsByTagNameNS(packageNs, 'Relationship')];
+        for (const relHoja of relsHoja) {
+          if (relHoja.getAttribute('TargetMode') === 'External') continue;
+          const rutaParte = resolverTarget(relHoja.getAttribute('Target'), carpetaRuta(rutaHoja));
+          partesRetiradas.add(rutaParte);
+          const rutaRelParte = rutaRelaciones(rutaParte);
+          if (!zip.file(rutaRelParte)) continue;
+          partesRetiradas.add(rutaRelParte);
+          if (!relHoja.getAttribute('Type').endsWith('/comments')) continue;
+          const docRelComentarios = parsearXml(await zip.file(rutaRelParte).async('string'), 'las relaciones de comentarios');
+          for (const relComentario of docRelComentarios.getElementsByTagNameNS(packageNs, 'Relationship')) {
+            if (relComentario.getAttribute('TargetMode') !== 'External') {
+              partesRetiradas.add(resolverTarget(relComentario.getAttribute('Target'), carpetaRuta(rutaParte)));
+            }
+          }
+        }
+      }
+      hoja.parentNode.removeChild(hoja);
+      relacion.parentNode.removeChild(relacion);
+    }
+
+    const nombresQuitados = hojasRetirar.map(hoja => hoja.getAttribute('name').toUpperCase());
+    const nombresDefinidos = [...libro.getElementsByTagNameNS(ns, 'definedName')];
+    for (const nombre of nombresDefinidos) {
+      const local = nombre.getAttribute('localSheetId');
+      const indiceLocal = local === '' ? -1 : Number(local);
+      const formula = nombre.textContent.toUpperCase();
+      const apuntaAHojaQuitada = nombresQuitados.some(nombreHoja =>
+        formula.includes(nombreHoja + '!') || formula.includes("'" + nombreHoja + "'!")
+      );
+      if ((indiceLocal >= 0 && indiceLocal !== indiceDocumento) || apuntaAHojaQuitada) {
+        nombre.parentNode.removeChild(nombre);
+      } else if (indiceLocal === indiceDocumento) {
+        nombre.setAttribute('localSheetId', '0');
+      }
+    }
+    for (const parte of partesRetiradas) {
+      zip.remove(parte);
+    }
+    const overrides = [...tipos.getElementsByTagNameNS(contentNs, 'Override')];
+    for (const override of overrides) {
+      const parte = override.getAttribute('PartName').replace(/^\/+/, '');
+      if (partesRetiradas.has(parte)) override.parentNode.removeChild(override);
+    }
+    const serializador = new XMLSerializer();
+    zip.file(rutaLibro, serializador.serializeToString(libro));
+    zip.file(rutaRelacionesLibro, serializador.serializeToString(relacionesLibro));
+    zip.file('[Content_Types].xml', serializador.serializeToString(tipos));
+  }
+  async function exportarExcelConPlantilla() {
+    if (!window.JSZip) throw new Error('No está disponible el componente para Excel. Conéctate a internet y recarga la aplicación.');
+    const filasDatos = filasParaExportar();
+    if (!filasDatos.length) throw new Error('No hay información guardada para exportar.');
+    const respuesta = await fetch('./Plantilla_Inventario.xlsx', { cache: 'no-cache' });
+    if (!respuesta.ok) throw new Error('No se pudo cargar Plantilla_Inventario.xlsx (HTTP ' + respuesta.status + ').');
+    const zip = await JSZip.loadAsync(await respuesta.arrayBuffer());
+    const ruta = await rutaHojaDocumento(zip);
+    const archivoHoja = zip.file(ruta);
+    if (!archivoHoja) throw new Error('No se encontró el contenido de la hoja «Documento».');
+    const xmlHoja = await archivoHoja.async('string');
+    zip.file(ruta, actualizarHojaDocumento(xmlHoja, filasDatos));
+    await quitarHojasNoDocumento(zip);
+    const blob = await zip.generateAsync({
+      type: 'blob',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const enlace = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    enlace.href = url;
+    enlace.download = 'inventario_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function exportarExcelSimple() {
+    if (!window.XLSX) throw new Error('No está disponible el componente para Excel sencillo. Conéctate a internet y recarga la aplicación.');
+    const filasDatos = filasParaExportar();
+    if (!filasDatos.length) throw new Error('No hay información guardada para exportar.');
+    const cantidadColumnas = Math.max(2, ...filasDatos.map(fila => fila.length));
     const encabezados = Array.from({ length: cantidadColumnas }, (_, i) => 'COLUMNA_' + (i + 1));
-    const filas = [encabezados];
-    for (let i = 0; i < filasAnteriores.length; i += 2) {
-      filas.push([
-        filasAnteriores[i] || '',
-        filasAnteriores[i + 1] || '',
-        ...Array(Math.max(0, cantidadColumnas - 2)).fill('')
-      ]);
-    }
-    for (const registro of registros) {
-      filas.push([...registro.campos, ...Array(cantidadColumnas - registro.campos.length).fill('')]);
-    }
+    const filas = [encabezados, ...filasDatos.map(fila => [...fila, ...Array(cantidadColumnas - fila.length).fill('')])];
     const hoja = XLSX.utils.aoa_to_sheet(filas);
     hoja['!cols'] = encabezados.map((_, i) => ({ wch: i === 0 ? 24 : 40 }));
     hoja['!autofilter'] = {
@@ -1278,33 +2066,38 @@
     };
     const libro = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(libro, hoja, 'Inventario');
-    XLSX.writeFile(libro, 'inventario_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+    XLSX.writeFile(libro, 'inventario_sin_plantilla_' + new Date().toISOString().slice(0, 10) + '.xlsx');
   }
-  $('exportarExcel').addEventListener('click', () => {
+  async function ejecutarExportacionExcel(accion, modo) {
     const estado = $('excelMsg');
+    const botones = [$('exportarExcel'), $('exportarExcelSimple')];
+    botones.forEach(boton => { boton.disabled = true; });
     try {
-      exportarExcel();
-      estado.textContent = 'Archivo Excel generado.';
+      await accion();
+      estado.textContent = 'Excel ' + modo + ' generado.';
       estado.style.color = 'var(--ok)';
     } catch (err) {
-      estado.textContent = 'No se pudo exportar a Excel: ' + (err.message || err);
+      estado.textContent = 'No se pudo exportar Excel ' + modo + ': ' + (err.message || err);
       estado.style.color = 'var(--pel-fg)';
+    } finally {
+      botones.forEach(boton => { boton.disabled = false; });
     }
-  });
+  }
+  $('exportarExcel').addEventListener('click', () => ejecutarExportacionExcel(exportarExcelConPlantilla, 'con plantilla'));
+  $('exportarExcelSimple').addEventListener('click', () => ejecutarExportacionExcel(exportarExcelSimple, 'sin plantilla'));
 
   $('guardar').addEventListener('click', async () => {
-    const camposExcel = [...document.querySelectorAll('.campoTxt')].map(t => t.value.trim());
-    const partes = camposExcel.filter(Boolean);
+    const partes = camposAgrupadosExcelActuales();
     if (!partes.length) { msg('No hay nada para guardar.', 'err'); return; }
     try {
-      guardarRegistroExcel(fotoFile && fotoFile.name ? fotoFile.name : 'Imagen ' + (leerRegistrosExcel().length + 1), camposExcel);
+      guardarRegistroExcel(fotoFile && fotoFile.name ? fotoFile.name : 'Imagen ' + (leerRegistrosExcel().length + 1), partes);
     } catch (err) {
       msg(err.message || err, 'err');
       $('excelMsg').textContent = err.message || err;
       $('excelMsg').style.color = 'var(--pel-fg)';
       return;
     }
-    const bloque = partes.join('\n\n');
+    const bloque = partes.join('\n');
     lista.value = (lista.value.trim() ? lista.value.replace(/\s+$/, '') + '\n\n' : '') + bloque + '\n';
     safe.set(LS.lista, lista.value); actualizarCuenta();
     $('resultado').hidden = true;
@@ -1319,17 +2112,12 @@
     const b = $('copiar'); const t = b.textContent; b.textContent = '✅ Copiado'; setTimeout(() => b.textContent = t, 1500);
   });
   const nombreArchivo = () => 'inventario_' + new Date().toISOString().slice(0, 10) + '.txt';
-  $('bajar').addEventListener('click', () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([lista.value], { type: 'text/plain;charset=utf-8' }));
-    a.download = nombreArchivo(); document.body.appendChild(a); a.click(); a.remove();
-  });
   $('compartir').addEventListener('click', async () => {
     const f = new File([lista.value], nombreArchivo(), { type: 'text/plain' });
     try {
       if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] });
       else if (navigator.share) await navigator.share({ text: lista.value });
-      else alert('Tu navegador no permite compartir. Usa «Descargar .txt» o «Copiar todo».');
+      else alert('Tu navegador no permite compartir. Usa «Copiar todo».');
     } catch (_) {}
   });
   $('vaciar').addEventListener('click', () => {

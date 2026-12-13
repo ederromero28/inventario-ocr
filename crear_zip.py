@@ -1,3 +1,4 @@
+import html
 import json
 import re
 import subprocess
@@ -11,6 +12,7 @@ SITE_FILES = (
     "parser.js",
     "manifest.webmanifest",
     "sw.js",
+    "Plantilla_Inventario.xlsx",
     "icon-192.png",
     "icon-512.png",
 )
@@ -49,10 +51,34 @@ def main() -> None:
     if replacements != 1:
         raise RuntimeError("No se encontró la versión de caché esperada en sw.js.")
 
+    index_source = (ROOT / "index.html").read_text(encoding="utf-8")
+    index_content, replacements = re.subn(
+        r"caches\.open\('inventario-ocr-[^']+'\)",
+        f"caches.open('{cache_name}')",
+        index_source,
+        count=1,
+    )
+    if replacements != 1:
+        raise RuntimeError("No se encontró la versión de caché esperada en index.html.")
+
+    index_content, replacements = re.subn(
+        r'(<span id="ver">)[^<]*(</span>)',
+        lambda match: match.group(1) + html.escape(branch) + match.group(2),
+        index_content,
+        count=1,
+    )
+    if replacements != 1:
+        raise RuntimeError("No se encontró el indicador de versión en index.html.")
+
     version = json.dumps({"branch": branch}, ensure_ascii=False, indent=2) + "\n"
     with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED) as archive:
         for name in SITE_FILES:
-            content = sw_content.encode("utf-8") if name == "sw.js" else (ROOT / name).read_bytes()
+            if name == "sw.js":
+                content = sw_content.encode("utf-8")
+            elif name == "index.html":
+                content = index_content.encode("utf-8")
+            else:
+                content = (ROOT / name).read_bytes()
             archive.writestr(name, content)
         archive.writestr("version.json", version.encode("utf-8"))
 
